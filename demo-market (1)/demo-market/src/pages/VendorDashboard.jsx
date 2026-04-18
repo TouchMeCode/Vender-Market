@@ -4,9 +4,14 @@ import Modal from "../components/Modal";
 import ToastContainer, { useToast } from "../components/Toast";
 import Spinner from "../components/Spinner";
 
+// TODO (ฟลุ๊ค - Frontend):
+// 1. ดึงข้อมูลสินค้าเฉพาะของ Vendor คนนี้มาแสดงตอนเริ่มต้น (ใช้ useEffect และ fetch)
+//    - URL: \`GET /api/products?vendor=\${user._id}\` (พลชต้องเตรียม Query params นี้ให้ฟลุ๊คด้วย)
+// 2. ลบ mockVendorProducts ทิ้ง เปลี่ยนเป็นรับค่าจาก API แทน
+
 export default function VendorDashboard() {
-  const [products, setProducts] = useState(mockVendorProducts);
-  const [stats] = useState(mockDashboardStats);
+  const [products, setProducts] = useState(mockVendorProducts); // TODO (ฟลุ๊ค): เปลี่ยนเป็น useState([])
+  const [stats] = useState(mockDashboardStats); // TODO (ฟลุ๊ค): ควรมี API ขอ stats สรุปยอดขาย
   const [showCreateShop, setShowCreateShop] = useState(false);
   const [showAddProduct, setShowAddProduct] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -31,6 +36,12 @@ export default function VendorDashboard() {
   const handleAddProduct = (e) => {
     e.preventDefault();
     setLoading(true);
+    // TODO (ฟลุ๊ค - Frontend):
+    // 1. นำข้อมูล productForm ยิง API เพื่อเพิ่มสินค้าใหม่ลง DB เหมือนในหน้า Admin 
+    //    - URL: \`POST /api/products\`
+    //    - Body: \`JSON.stringify({ ...productForm, vendor: user._id, category: selectedCategoryId })\`
+    //    (ต้องทำ Dropdown เลือกหมวดหมู่เหมือนหน้า Admin Panel ด้วย)
+    // 2. รับผลลัพธ์มาอัปเดตใส่ state products
     console.log("📦 Adding product:", productForm);
     setTimeout(() => {
       const newProduct = {
@@ -51,6 +62,9 @@ export default function VendorDashboard() {
   };
 
   const handleDeleteProduct = (id) => {
+    // TODO (ฟลุ๊ค - Frontend):
+    // 1. เมื่อกดยืนยันลบ ให้ยิง API ลบสินค้านั้นออกจาก DB ก่อนอัปเดต state เหมือนที่ทำใน Admin Panel
+    //    - URL: \`DELETE /api/products/\${id}\`
     console.log("🗑️ Deleting product:", id);
     setProducts((prev) => prev.filter((p) => p.id !== id));
     addToast("Product deleted");

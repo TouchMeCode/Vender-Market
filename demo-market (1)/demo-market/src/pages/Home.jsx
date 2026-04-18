@@ -6,6 +6,12 @@ import ToastContainer, { useToast } from "../components/Toast";
 
 const categories = ["All", ...new Set(mockProducts.map((p) => p.category))];
 
+// TODO (ฟลุ๊ค - Frontend):
+// 1. สร้าง state สำหรับเก็บข้อมูลสินค้าจริง: const [realProducts, setRealProducts] = useState([]);
+// 2. ใช้ useEffect ดึงข้อมูลสินค้าจาก API: fetch('http://localhost:5000/api/products')
+// 3. นำข้อมูลที่ได้มาเก็บใน realProducts แทนการใช้ mockProducts ด้านล่างนี้
+// 4. แก้ไขการแสดงผลรูปภาพและข้อมูลให้ตรงกับ schema ของ Product (เช่น product.category.name)
+
 export default function Home() {
   const [search, setSearch] = useState("");
   const [activeCategory, setActiveCategory] = useState("All");
@@ -13,6 +19,7 @@ export default function Home() {
   const { toasts, addToast } = useToast();
   const navigate = useNavigate();
 
+  // TODO (ฟลุ๊ค - Frontend): เปลี่ยน mockProducts เป็น realProducts หลังจากดึงข้อมูลสำเร็จ
   const filtered = mockProducts.filter((p) => {
     const matchSearch =
       p.name.toLowerCase().includes(search.toLowerCase()) ||

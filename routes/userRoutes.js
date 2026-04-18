@@ -14,6 +14,7 @@ router.get('/', async (req, res) => {
 });
 
 // PATCH /:id/role: แก้ไขบทบาทของผู้ใช้ (เช่น เปลี่ยนจาก customer เป็น vendor)
+// TODO (พลช - Backend): เพิ่ม Auth Middleware ตรวจสอบว่าต้องเป็น Admin เท่านั้นถึงจะแก้ไข Role คนอื่นได้
 router.patch('/:id/role', async (req, res) => {
     try {
         const { role } = req.body; // รับค่าบทบาทใหม่จาก body ของ request
@@ -33,7 +34,10 @@ router.patch('/:id/role', async (req, res) => {
     }
 });
 
-// POST / (Create a new user): สร้างผู้ใช้ใหม่
+// POST / (Create a new user): สร้างผู้ใช้ใหม่ (สำหรับการ Register)
+// TODO (พลช - Backend): 
+// 1. เพิ่มการเข้ารหัสรหัสผ่าน (Password Hashing) ด้วย bcryptjs ก่อนเซฟลง Database
+// 2. สร้างเส้นทาง POST /login เพิ่ม เพื่อให้ยิงเช็คอีเมลและรหัสผ่าน แล้วส่งกลับเป็น JWT Token
 router.post('/', async (req, res) => {
     try {
         const { username, email, password, role } = req.body; // รับข้อมูลผู้ใช้จากหน้าบ้าน
@@ -52,6 +56,7 @@ router.post('/', async (req, res) => {
 });
 
 // DELETE /:id (Delete a user): ลบผู้ใช้
+// TODO (พลช - Backend): เพิ่ม Auth Middleware ตรวจสอบว่าต้องเป็น Admin เท่านั้นถึงจะลบผู้ใช้ได้
 router.delete('/:id', async (req, res) => {
     try {
         // ค้นหาและลบผู้ใช้ตาม ID ที่ระบุ

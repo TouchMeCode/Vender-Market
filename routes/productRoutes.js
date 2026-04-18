@@ -19,6 +19,7 @@ router.get('/', async (req, res) => {
 });
 
 // PATCH /:id/stock: อัปเดตจำนวนสินค้าในสต็อก
+// TODO (พลช - Backend): เพิ่ม Auth Middleware ตรวจสอบว่าต้องเป็น Admin หรือ Vendor เจ้าของร้านเท่านั้น ถึงจะแก้สต็อกได้ (เช่น router.patch('/:id/stock', authMiddleware, async (req, res) => {...}) 
 router.patch('/:id/stock', async (req, res) => {
     try {
         const { stock } = req.body; // รับจำนวนสต็อกใหม่จาก body
@@ -41,6 +42,7 @@ router.patch('/:id/stock', async (req, res) => {
 });
 
 // POST / (Create a new product): เพิ่มสินค้าใหม่
+// TODO (พลช - Backend): เพิ่ม Auth Middleware ตรวจสอบว่าต้องเป็น Admin หรือ Vendor เท่านั้นถึงจะเพิ่มสินค้าได้ 
 router.post('/', async (req, res) => {
     try {
         const { name, description, price, stock, vendor, category, images } = req.body; // รับข้อมูลสินค้าใหม่
@@ -87,6 +89,7 @@ router.get('/vendors', async (req, res) => {
 });
 
 // DELETE /:id (Delete a product)
+// TODO (พลช - Backend): เพิ่ม Auth Middleware ตรวจสอบว่าต้องเป็น Admin หรือ Vendor เจ้าของร้านถึงจะลบได้
 router.delete('/:id', async (req, res) => {
     try {
         const product = await Product.findByIdAndDelete(req.params.id);

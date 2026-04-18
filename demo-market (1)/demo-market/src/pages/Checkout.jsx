@@ -30,6 +30,11 @@ export default function Checkout() {
 
   const handleConfirmPayment = () => {
     setLoading(true);
+    // TODO (ฟลุ๊ค - Frontend):
+    // 1. นำข้อมูลในตะกร้า (items) และยอดรวม ยิง API ไปสร้าง Order ใหม่ที่ Database
+    //    - URL: \`POST /api/orders\` (รอก่อน เพราะพลชต้องทำเส้นนี้ใน backend)
+    // 2. เมื่อสร้าง Order สำเร็จ ให้ยิง API เพื่อลดสต็อกสินค้าที่ซื้อไปแต่ละตัว
+    //    - URL: \`PATCH /api/products/\${item.id}/stock\` (ลบ stock ตามจำนวน)
     console.log("✅ Payment confirmed (mock)");
     setTimeout(() => {
       setLoading(false);
