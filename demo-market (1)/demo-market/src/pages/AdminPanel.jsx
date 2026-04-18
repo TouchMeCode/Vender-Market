@@ -157,6 +157,19 @@ export default function AdminPanel() {
     finally { setLoading(false); }
   };
 
+  const handleDeleteProduct = async (productId, productName) => {
+    if (!confirm(`Are you sure you want to delete product "${productName}"?`)) return;
+    try {
+      setLoading(true);
+      const res = await fetch(`${API_URL}/products/${productId}`, { method: "DELETE" });
+      if (res.ok) {
+        setProducts(products.filter(p => p._id !== productId));
+        addToast(`Product "${productName}" deleted 🗑️`);
+      }
+    } catch { addToast("Error deleting product", "error"); }
+    finally { setLoading(false); }
+  };
+
   // ========== RENDER ==========
   return (
     <div className="page-container">
@@ -343,6 +356,7 @@ export default function AdminPanel() {
                     <th style={{ padding: '12px' }}>Price</th>
                     <th style={{ padding: '12px', textAlign: 'center' }}>Stock</th>
                     <th style={{ padding: '12px' }}>Adjust</th>
+                    <th style={{ padding: '12px', width: '80px' }}>Delete</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -366,6 +380,13 @@ export default function AdminPanel() {
                           <button onClick={() => handleStockChange(product._id, product.stock, 10)}
                             style={{ height: '32px', border: 'none', borderRadius: '6px', background: '#dbeafe', color: '#2563eb', cursor: 'pointer', fontWeight: 600, fontSize: '0.8rem', padding: '0 10px' }}>+10</button>
                         </div>
+                      </td>
+                      <td style={{ padding: '12px' }}>
+                        <button onClick={() => handleDeleteProduct(product._id, product.name)}
+                          style={{ background: '#fee2e2', color: '#dc2626', border: 'none', borderRadius: '6px', padding: '6px 12px', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 600 }}
+                        >
+                          🗑️ Delete
+                        </button>
                       </td>
                     </tr>
                   ))}
