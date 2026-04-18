@@ -15,6 +15,14 @@ connectDB();
 app.use(express.json());
 app.use(cors());
 
+// Import Routes
+const userRoutes = require('./routes/userRoutes');
+const productRoutes = require('./routes/productRoutes');
+
+// Mount Routes
+app.use('/api/users', userRoutes);
+app.use('/api/products', productRoutes);
+
 // สร้าง Route เริ่มต้นสำหรับทดสอบ API (เช่นเดียวกับการยิงทดสอบบน Postman)
 app.get('/', (req, res) => {
     res.json({ message: "ยินดีต้อนรับสู่ VendorHub API ครับ!" });

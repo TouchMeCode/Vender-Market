@@ -46,26 +46,39 @@ export function AuthProvider({ children }) {
   };
 
   // ฟังก์ชัน Register (สมัครสมาชิก)
-  // TODO: เปลี่ยนเป็นเรียก API จริง เช่น fetch("http://localhost:5000/api/auth/register", ...)
-  const register = (name, email, password, role = "customer") => {
-    return new Promise((resolve) => {
-      setTimeout(() => {
-        const userData = {
-          name,
-          email,
-          role,
-          token: "fake-jwt-token-" + Date.now(),
-        };
+  const register = async (name, email, password, role = "customer") => {
+    try {
+      const res = await fetch("http://localhost:5000/api/users", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: name, email, password, role })
+      });
+      
+      if (!res.ok) {
+        throw new Error("Failed to register");
+      }
+      
+      const savedUser = await res.json();
+      
+      const userData = {
+        name: savedUser.username,
+        email: savedUser.email,
+        role: savedUser.role,
+        id: savedUser._id,
+        token: "fake-jwt-token-" + Date.now(),
+      };
 
-        setUser(userData);
-        localStorage.setItem("vendorhub_user", JSON.stringify(userData));
-        localStorage.setItem("vendorhub_token", userData.token);
-        localStorage.setItem("vendorhub_role", userData.role);
+      setUser(userData);
+      localStorage.setItem("vendorhub_user", JSON.stringify(userData));
+      localStorage.setItem("vendorhub_token", userData.token);
+      localStorage.setItem("vendorhub_role", userData.role);
 
-        console.log("✅ สมัครสมาชิกสำเร็จ:", userData);
-        resolve(userData);
-      }, 1200);
-    });
+      console.log("✅ สมัครสมาชิกและบันทึกลงฐานข้อมูลสำเร็จ:", userData);
+      return userData;
+    } catch (err) {
+      console.error("❌ สมัครสมาชิกล้มเหลว:", err);
+      throw err;
+    }
   };
 
   // ฟังก์ชัน Logout
