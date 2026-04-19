@@ -1,0 +1,153 @@
+// ==========================================
+// VendorHub - Mock Data (แทน Database)
+// ==========================================
+
+export const mockProducts = [
+  {
+    id: 1,
+    name: "Premium Cotton T-Shirt",
+    price: 890,
+    category: "Clothing",
+    image: "/images/tshirt.png",
+    vendor: "StyleHub",
+    description: "เสื้อยืดผ้าคอตตอนพรีเมียม นุ่มสบาย ระบายอากาศดี",
+    stock: 50,
+  },
+  {
+    id: 2,
+    name: "Running Sneakers Pro",
+    price: 3490,
+    category: "Shoes",
+    image: "/images/sneakers.png",
+    vendor: "SneakerWorld",
+    description: "รองเท้าวิ่งน้ำหนักเบา พื้นรองรับแรงกระแทก",
+    stock: 30,
+  },
+  {
+    id: 3,
+    name: "Luxury Eau de Parfum",
+    price: 4590,
+    category: "Fragrance",
+    image: "/images/perfume.png",
+    vendor: "ScentLab",
+    description: "น้ำหอมกลิ่นหรูหรา ติดทนนาน 12 ชั่วโมง",
+    stock: 20,
+  },
+  {
+    id: 4,
+    name: "Wireless Headphones",
+    price: 2990,
+    category: "Electronics",
+    image: "/images/headphones.png",
+    vendor: "TechZone",
+    description: "หูฟังไร้สายเสียงคมชัด Active Noise Cancelling",
+    stock: 45,
+  },
+  {
+    id: 5,
+    name: "Leather Backpack",
+    price: 2290,
+    category: "Bags",
+    image: "/images/backpack.png",
+    vendor: "BagCraft",
+    description: "กระเป๋าเป้หนังแท้ ดีไซน์มินิมอล ใส่แล็ปท็อปได้",
+    stock: 15,
+  },
+  {
+    id: 6,
+    name: "Smart Watch Elite",
+    price: 5990,
+    category: "Electronics",
+    image: "/images/smartwatch.png",
+    vendor: "TechZone",
+    description: "นาฬิกาอัจฉริยะ วัดสุขภาพ GPS ในตัว",
+    stock: 25,
+  },
+  {
+    id: 7,
+    name: "Ceramic Coffee Mug Set",
+    price: 690,
+    category: "Home",
+    image: "/images/mug.png",
+    vendor: "HomeStyle",
+    description: "เซ็ตแก้วกาแฟเซรามิก 4 ใบ สไตล์มินิมอล",
+    stock: 60,
+  },
+  {
+    id: 8,
+    name: "Yoga Mat Premium",
+    price: 1290,
+    category: "Sports",
+    image: "/images/yogamat.png",
+    vendor: "FitLife",
+    description: "แผ่นโยคะหนาพิเศษ กันลื่น ขนาด 183x61 cm",
+    stock: 35,
+  },
+];
+
+export const mockPendingShops = [
+  {
+    id: 1,
+    name: "GreenLeaf Organic",
+    owner: "สมชาย ใจดี",
+    email: "somchai@vendor.com",
+    category: "Organic Food",
+    requestDate: "2026-03-20",
+    status: "pending",
+    description: "ร้านขายอาหารออร์แกนิค จากฟาร์มสู่ผู้บริโภค",
+  },
+  {
+    id: 2,
+    name: "PixelArt Studio",
+    owner: "วิภาดา ศิลป์สวย",
+    email: "wipada@vendor.com",
+    category: "Art & Design",
+    requestDate: "2026-03-21",
+    status: "pending",
+    description: "ร้านขายงานศิลปะดิจิทัลและสินค้าแฮนด์เมด",
+  },
+  {
+    id: 3,
+    name: "PetPals Shop",
+    owner: "ธีรพงษ์ รักสัตว์",
+    email: "teerapong@vendor.com",
+    category: "Pet Supplies",
+    requestDate: "2026-03-22",
+    status: "pending",
+    description: "ร้านสินค้าสัตว์เลี้ยง อาหารและอุปกรณ์คุณภาพ",
+  },
+];
+
+export const mockVendorProducts = [
+  {
+    id: 101,
+    name: "Organic Green Tea",
+    price: 350,
+    stock: 100,
+    status: "active",
+    sales: 245,
+  },
+  {
+    id: 102,
+    name: "Handmade Soap Set",
+    price: 450,
+    stock: 50,
+    status: "active",
+    sales: 189,
+  },
+  {
+    id: 103,
+    name: "Bamboo Water Bottle",
+    price: 590,
+    stock: 0,
+    status: "out_of_stock",
+    sales: 67,
+  },
+];
+
+export const mockDashboardStats = {
+  totalProducts: 12,
+  totalOrders: 156,
+  totalRevenue: 89450,
+  pendingOrders: 8,
+};

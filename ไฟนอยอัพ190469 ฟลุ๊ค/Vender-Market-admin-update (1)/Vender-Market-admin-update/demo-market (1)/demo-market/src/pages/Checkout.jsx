@@ -1,0 +1,211 @@
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { useCart } from "../context/CartContext";
+import ToastContainer, { useToast } from "../components/Toast";
+import Spinner from "../components/Spinner";
+
+export default function Checkout() {
+  const { items, updateQty, removeFromCart, clearCart, total } = useCart();
+  const { toasts, addToast } = useToast();
+  const [showQR, setShowQR] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [orderPlaced, setOrderPlaced] = useState(false);
+  const navigate = useNavigate();
+
+  const shipping = 199;
+  const vat = Math.round(total * 0.07);
+  const grandTotal = total + shipping + vat;
+
+  const handleGenerateQR = () => {
+    setLoading(true);
+    console.log("💳 Generating PromptPay QR...");
+    console.log("📦 Order items:", items);
+    console.log("💰 Total:", grandTotal);
+    setTimeout(() => {
+      setLoading(false);
+      setShowQR(true);
+      addToast("PromptPay QR generated!");
+    }, 1500);
+  };
+
+  const handleConfirmPayment = async () => {
+    setLoading(true);
+    try {
+      // 1. Create order (Mocking for now as backend is WIP)
+      console.log("Mock creating order with items:", items);
+      
+      // 2. Decrement stock for each item
+      for(const item of items) {
+        try {
+          // Fetch current product to safely calculate new stock
+          const res = await fetch('http://localhost:5000/api/products');
+          const allProducts = await res.json();
+          const product = allProducts.find(p => p._id === item.id);
+          
+          if (product) {
+            const newStock = Math.max(0, product.stock - item.qty);
+            await fetch(`http://localhost:5000/api/products/${item.id}/stock`, {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ stock: newStock })
+            });
+          }
+        } catch(err) {
+          console.error(`Failed to update stock for ${item.id}`, err);
+        }
+      }
+
+      setOrderPlaced(true);
+      clearCart();
+      addToast("Order placed successfully! 🎉");
+    } catch (err) {
+      console.error(err);
+      addToast("Error processing order");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (orderPlaced) {
+    return (
+      <div className="page-container">
+        <div className="success-page animate-scale-in">
+          <div className="success-icon">🎉</div>
+          <h1>Order Confirmed!</h1>
+          <p>Thank you for your purchase.</p>
+          <p className="order-id">Order ID: <strong>ORD-{Date.now().toString().slice(-8)}</strong></p>
+          <button className="btn btn-teal btn-lg" onClick={() => navigate("/")}>
+            Continue Shopping
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (items.length === 0) {
+    return (
+      <div className="page-container">
+        <div className="empty-state animate-fade-in">
+          <span className="empty-icon">🛒</span>
+          <h3>Your cart is empty</h3>
+          <p>Add some products to get started</p>
+          <button className="btn btn-teal" onClick={() => navigate("/")}>
+            Browse Products
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="page-container">
+      {loading && <Spinner text="Processing..." />}
+      <ToastContainer toasts={toasts} />
+
+      <div className="page-header animate-fade-in">
+        <div>
+          <h1 className="page-title">Checkout</h1>
+          <p className="page-subtitle">Review your order</p>
+        </div>
+        <button className="btn btn-secondary" onClick={() => navigate("/")}>← Back to shopping</button>
+      </div>
+
+      <div className="checkout-layout">
+        {/* Items overview — left column */}
+        <div className="animate-fade-in">
+          <div className="card">
+            <div className="card-header">
+              <h2>Items overview</h2>
+              <span className="item-count">{items.length} item(s)</span>
+            </div>
+            <div className="cart-items-list">
+              {items.map((item) => (
+                <div key={item.id} className="cart-item">
+                  <img src={item.image} alt={item.name} className="cart-item-image" />
+                  <div className="cart-item-info">
+                    <h4>{item.name}</h4>
+                    <p className="cart-item-price">฿{item.price.toLocaleString()}</p>
+                  </div>
+                  <div className="cart-item-actions">
+                    <div className="qty-control">
+                      <button className="qty-btn" onClick={() => updateQty(item.id, item.qty - 1)}>−</button>
+                      <span className="qty-value">{item.qty}</span>
+                      <button className="qty-btn" onClick={() => updateQty(item.id, item.qty + 1)}>+</button>
+                    </div>
+                    <span className="cart-item-subtotal">฿{(item.price * item.qty).toLocaleString()}</span>
+                    <button className="btn-icon btn-delete" onClick={() => removeFromCart(item.id)}>✕</button>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Shipping info */}
+            <div style={{ padding: "16px 24px", borderTop: "1px solid var(--border-light)", display: "flex", alignItems: "center", gap: 10 }}>
+              <span>🚚</span>
+              <span style={{ fontSize: "0.88rem", color: "var(--text-secondary)" }}>Standard Shipping</span>
+              <span style={{ marginLeft: "auto", fontWeight: 600, fontSize: "0.88rem" }}>฿{shipping.toLocaleString()}</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Payment details — right column */}
+        <div className="animate-fade-in" style={{ animationDelay: ".1s" }}>
+          <div className="card summary-card">
+            <h2>Summary</h2>
+
+            <div className="summary-rows">
+              <div className="summary-row">
+                <span>Subtotal</span>
+                <span>฿{total.toLocaleString()}</span>
+              </div>
+              <div className="summary-row">
+                <span>Shipping</span>
+                <span>฿{shipping.toLocaleString()}</span>
+              </div>
+              <div className="summary-row">
+                <span>VAT (7%)</span>
+                <span>฿{vat.toLocaleString()}</span>
+              </div>
+              <div className="summary-row total-row">
+                <span>Total</span>
+                <span>฿{grandTotal.toLocaleString()}</span>
+              </div>
+            </div>
+
+            {!showQR ? (
+              <button className="btn-pay" onClick={handleGenerateQR}>
+                💳 Generate PromptPay QR
+              </button>
+            ) : (
+              <div className="qr-section animate-scale-in">
+                <p className="qr-label">Scan to pay with PromptPay</p>
+                <div className="qr-placeholder">
+                  <svg viewBox="0 0 200 200" width="160" height="160">
+                    <rect width="200" height="200" fill="white"/>
+                    {[...Array(10)].map((_, r) =>
+                      [...Array(10)].map((_, c) => (
+                        <rect
+                          key={`${r}-${c}`}
+                          x={r * 20}
+                          y={c * 20}
+                          width="18"
+                          height="18"
+                          fill={(r + c) % 3 === 0 || (r < 3 && c < 3) || (r > 6 && c < 3) || (r < 3 && c > 6) ? "#1e293b" : "#e2e8f0"}
+                          rx="2"
+                        />
+                      ))
+                    )}
+                  </svg>
+                  <p className="qr-amount">฿{grandTotal.toLocaleString()}</p>
+                </div>
+                <button className="btn-pay" onClick={handleConfirmPayment}>
+                  ✅ Confirm Payment
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
