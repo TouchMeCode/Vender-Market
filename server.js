@@ -1,0 +1,65 @@
+const express = require('express');
+const mongoose = require('mongoose');
+const cors = require('cors');
+require('dotenv').config();
+
+/* =====================================================================
+  ⚙️ TODO (พลช - Backend): ภาพรวมและสิ่งที่ควรเพิ่มเพื่อให้ระบบแน่นหนา ไม่เละเทะ
+
+  สิ่งที่ทำไปแล้ว: โครงสร้าง Router, Schema พื้นฐาน, REST API สำหรับจัดการข้อมูล
+
+  สิ่งที่พลช "ต้องทำ" เพื่อให้ API ทำงานจริงได้อย่างปลอดภัย:
+  1. สร้าง Middleware พิเศษ (authMiddleware.js): 
+     - ตรวจสอบ JWT Token จาก req.headers.authorization
+     - เช็คว่า Token ถูกต้องไหม หมดอายุหรือยัง
+     - แยกสิทธิ์ (Role-based): requireAdmin, requireVendor
+  2. การตรวจสอบข้อมูลฝั่งเซิร์ฟเวอร์ (Validation):
+     - อย่าเชื่อข้อมูลจากฟลุ๊ค (Frontend) 100% ต้องใช้ไลบรารีอย่าง 'joi' หรือ 'express-validator' 
+       ดักจับค่าไว้ก่อน ก่อนเอาไปยัดลง DB (ลบช่องโหว่ที่คนอาจพิมพ์ราคาติดลบเข้ามา)
+  3. Image Handlers (ไฟล์รูป):
+     - การทำอัปโหลดรูป (uploadRouter) ให้เช็คชนิดไฟล์รับแค่ jpg, png รองรับขนาดไม่เกิน 2-5MB
+     - เก็บเป็น URL รูปจาก Cloudinary ลงใน DB 
+  4. Database Transaction:
+     - ตอนผู้ใช้กด "สั่งซื้อ" ควรศึกษาการทำ Transaction (Session) ของ MongoDB เผื่อในกรณีที่สร้าง Order สำเร็จ แต่ตัดของในคลัง (Stock) ไม่สำเร็จ ระบบจะต้อง Rollback เงินลูกค้ากลับ (สำคัญมาก)
+===================================================================== */
+
+const connectDB = require('./config/db');
+
+// สร้างแอป Express
+const app = express();
+
+// เชื่อมต่อ MongoDB
+connectDB();
+
+// ให้ Express เข้าใจ JSON และยอมรับการเรียกจาก React หน้าบ้าน
+app.use(express.json());
+app.use(cors());
+
+// Import Routes
+const userRoutes = require('./routes/userRoutes');
+const productRoutes = require('./routes/productRoutes');
+const authRouter = require('./routes/authRouter');
+const shopsRouter = require('./routes/shopsRouter');
+const ordersRouter = require('./routes/ordersRouter');
+const uploadRouter = require('./routes/uploadRouter');
+
+// Mount Routes
+// TODO (พลช - Backend) เมื่อเขียน Logic ในไฟล์ Router เหล่านี้เสร็จแล้ว ให้ปลดคอมเมนต์ด้านล่างทำงานจริง
+// app.use('/api/auth', authRouter);
+// app.use('/api/shops', shopsRouter);
+// app.use('/api/orders', ordersRouter);
+// app.use('/api/upload', uploadRouter);
+
+app.use('/api/users', userRoutes);
+app.use('/api/products', productRoutes);
+
+// สร้าง Route เริ่มต้นสำหรับทดสอบ API (เช่นเดียวกับการยิงทดสอบบน Postman)
+app.get('/', (req, res) => {
+    res.json({ message: "ยินดีต้อนรับสู่ VendorHub API ครับ!" });
+});
+
+// เริ่มต้นเปิดเซิร์ฟเวอร์
+const PORT = process.env.PORT || 5000;
+app.listen(PORT, () => {
+    console.log(`🚀 Server เปิดทำงานแล้วที่พอร์ต ${PORT}`);
+});
