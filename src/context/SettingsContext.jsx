@@ -100,7 +100,10 @@ const translations = {
     hub_security: "Security & Profile",
     hub_security_desc: "Change password, manage addresses and emails.",
     language_region: "Language / ภาษา / 语言",
-    manage_preferences: "Manage Account Preferences"
+    manage_preferences: "Manage Account Preferences",
+    track_order: "Track Your Shipment",
+    track: "Track",
+    track_now: "Track Now"
   },
   th: {
     dashboard: "แดชบอร์ด",
@@ -178,7 +181,10 @@ const translations = {
     hub_security: "บัญชีและความปลอดภัย",
     hub_security_desc: "เปลี่ยนรหัสผ่าน จัดการที่อยู่จัดส่งและข้อมูลติดต่อ",
     language_region: "เลือกภาษา / Language / 语言",
-    manage_preferences: "เข้าสู่หน้าการตั้งค่าแบบละเอียด"
+    manage_preferences: "เข้าสู่หน้าการตั้งค่าแบบละเอียด",
+    track_order: "ติดตามพัสดุระดับโลก",
+    track: "ติดตาม",
+    track_now: "เช็กเลย"
   },
   cn: {
     dashboard: "仪表板",
@@ -249,7 +255,10 @@ const translations = {
     hub_security: "安全和账户",
     hub_security_desc: "更改密码，管理地址和电子邮件。",
     language_region: "选择语言 / Language / ภาษา",
-    manage_preferences: "管理账户首选项"
+    manage_preferences: "管理账户首选项",
+    track_order: "跟踪您的件",
+    track: "跟踪",
+    track_now: "立即查询"
   },
   jp: {
     language_settings: "言語設定",

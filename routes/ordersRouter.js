@@ -36,6 +36,15 @@ router.post('/', protect, async (req, res) => {
 
         const createdOrder = await order.save();
 
+        // [Elite Real-Time] Broadcast order to Admin & Vendor
+        if (req.io) {
+            req.io.emit('new_order', {
+                orderId: createdOrder._id,
+                totalPrice: createdOrder.totalPrice,
+                currency: createdOrder.currency
+            });
+        }
+
         // [Senior Logic] อัปเดตสต็อกสินค้าทันทีที่เซิร์ฟเวอร์
         for (const item of orderItems) {
             await Product.findByIdAndUpdate(item.product, {
@@ -92,6 +101,14 @@ router.patch('/:id/status', protect, authorize('admin'), async (req, res) => {
         }
 
         const updatedOrder = await order.save();
+
+        if (req.io) {
+            req.io.emit('order_update', {
+                orderId: req.params.id,
+                isPaid: updatedOrder.isPaid,
+                isDelivered: updatedOrder.isDelivered
+            });
+        }
         res.json(updatedOrder);
     } catch (error) {
         res.status(500).json({ message: error.message });
@@ -130,6 +147,14 @@ router.patch('/:id/vendor-status', protect, authorize('vendor'), async (req, res
         if (carrier) order.tracking.carrier = carrier;
 
         const updatedOrder = await order.save();
+        
+        if (req.io) {
+            req.io.emit('order_update', {
+                orderId: req.params.id,
+                isDelivered: updatedOrder.isDelivered,
+                tracking: updatedOrder.tracking
+            });
+        }
         res.json(updatedOrder);
     } catch (error) {
         res.status(500).json({ message: error.message });

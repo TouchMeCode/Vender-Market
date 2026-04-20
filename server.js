@@ -58,7 +58,31 @@ app.get('/', (req, res) => {
 });
 
 // เริ่มต้นเปิดเซิร์ฟเวอร์
+const http = require('http');
+const server = http.createServer(app);
+const { Server } = require("socket.io");
+
+const io = new Server(server, {
+  cors: {
+    origin: "*",
+    methods: ["GET", "POST"]
+  }
+});
+
+// ส่งต่อ io object ไปยัง routes ต่างๆ ผ่าน req
+app.use((req, res, next) => {
+  req.io = io;
+  next();
+});
+
+io.on('connection', (socket) => {
+  console.log('⚡ User connected:', socket.id);
+  socket.on('disconnect', () => {
+    console.log('❌ User disconnected');
+  });
+});
+
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
-    console.log(`🚀 Server เปิดทำงานแล้วที่พอร์ต ${PORT}`);
+server.listen(PORT, () => {
+    console.log(`🚀 Real-Time Server เปิดทำงานแล้วที่พอร์ต ${PORT}`);
 });

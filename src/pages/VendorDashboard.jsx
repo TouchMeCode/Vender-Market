@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from "react";
 import { useSettings } from "../context/SettingsContext";
+import socket from "../utils/socket";
 import { 
   ShoppingBag, LayoutDashboard, Truck, Settings as SettingsIcon,
   ChevronLeft, ChevronRight, TrendingUp, Package, 
@@ -16,6 +16,15 @@ export default function VendorDashboard() {
 
   useEffect(() => {
     fetchData();
+
+    // [Elite Real-Time] Refresh on new activity
+    socket.on('new_order', () => fetchData());
+    socket.on('order_update', () => fetchData());
+
+    return () => {
+      socket.off('new_order');
+      socket.off('order_update');
+    };
   }, []);
 
   const fetchData = async () => {
@@ -173,8 +182,8 @@ export default function VendorDashboard() {
             <h1 style={{ fontSize: '2rem', fontWeight: 800 }}>{t('seller_center')}</h1>
             <p style={{ color: 'var(--text-secondary)' }}>{t('seller_subtitle') || "Live Shop Intelligence & Global Fulfillment"}</p>
           </div>
-          <div className="verified-trust-badge" style={{ padding: '10px 20px', fontSize: '0.8rem' }}>
-            <ShieldCheck size={16} /> {t('elite_verified') || "Elite Verified Merchant"}
+          <div className="verified-trust-badge" style={{ padding: '10px 20px', fontSize: '0.8rem', background: 'var(--teal)', color: 'white' }}>
+            <Activity size={16} /> {t('live_hub') || "Live Terminal Active"}
           </div>
         </header>
 

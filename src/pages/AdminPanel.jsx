@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from "react";
 import { useSettings } from "../context/SettingsContext";
+import socket from "../utils/socket";
 import { 
   BarChart3, Users, Package, ShoppingCart, 
   ChevronLeft, ChevronRight, CheckCircle, Clock,
@@ -18,6 +18,19 @@ export default function AdminPanel() {
 
   useEffect(() => {
     fetchData();
+
+    // [Elite Real-Time] Listen for new orders
+    socket.on('new_order', (data) => {
+      console.log("Real-time order received:", data);
+      fetchData(); // Simplified: Refetch all for consistency
+    });
+
+    socket.on('order_update', () => fetchData());
+
+    return () => {
+      socket.off('new_order');
+      socket.off('order_update');
+    };
   }, []);
 
   const fetchData = async () => {

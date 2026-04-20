@@ -9,9 +9,10 @@ export default function Settings() {
   const navigate = useNavigate();
 
   const handleCardClick = (action) => {
-    if (action === 'orders') navigate('/my-orders');
+    if (action === 'orders') navigate('/track');
     else if (action === 'kyc') alert("Verification request sent successfully. Elite Team will review it shortly.");
-    else alert("Feature coming soon in Phase B: " + action);
+    else if (action === 'support') alert("Phase D: 24/7 Support Desk coming soon!");
+    else alert("Feature coming soon: " + action);
   };
 
   return (

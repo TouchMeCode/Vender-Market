@@ -16,8 +16,8 @@ import ProductsSearch from "./pages/ProductsSearch";
 import ProductDetails from "./pages/ProductDetails";
 import ShopProfile from "./pages/ShopProfile";
 import CartPage from "./pages/CartPage";
-import MyOrders from "./pages/MyOrders";
 import Settings from "./pages/Settings";
+import TrackingPage from "./pages/TrackingPage";
 
 export default function App() {
   return (
@@ -36,6 +36,8 @@ export default function App() {
               <Route path="/shops/:id" element={<ShopProfile />} />
               <Route path="/cart" element={<CartPage />} />
               <Route path="/settings" element={<Settings />} />
+              <Route path="/track" element={<TrackingPage />} />
+              <Route path="/track/:id" element={<TrackingPage />} />
 
               {/* Private Marketplace Routes */}
               <Route path="/my-orders" element={
