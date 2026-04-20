@@ -1,13 +1,13 @@
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useCart } from "../context/CartContext";
-import { useSettings, CURRENCIES } from "../context/SettingsContext";
+import { useSettings, CURRENCIES, LANGUAGES } from "../context/SettingsContext";
 import { Search, ShoppingCart, User, Globe, LogOut, Settings as SettingsIcon } from "lucide-react";
 
 export default function Navbar() {
   const { user, logout } = useAuth();
   const { count } = useCart();
-  const { t, currency, language } = useSettings();
+  const { t, currency, language, changeLanguage } = useSettings();
   const navigate = useNavigate();
 
   const handleLogout = () => {
@@ -43,11 +43,36 @@ export default function Navbar() {
         {/* Global Action Hub */}
         <div className="navbar-actions" style={{ gap: '20px' }}>
           
-          {/* Currency/Lang Quick Peek */}
-          <Link to="/settings" className="nav-action-icon" style={{ display: 'flex', alignItems: 'center', gap: '6px', textDecoration: 'none', color: 'var(--text-secondary)' }}>
+          {/* Currency/Lang Quick Peek (Hover Flyout) */}
+          <div className="nav-action-icon hover-menu-container" style={{ position: 'relative', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--text-secondary)' }}>
             <Globe size={18} />
-            <span style={{ fontSize: '0.75rem', fontWeight: 800 }}>{language.toUpperCase()} | {currentCurrency.symbol}</span>
-          </Link>
+            <span style={{ fontSize: '0.75rem', fontWeight: 800, textTransform: 'uppercase' }}>{language} | {currentCurrency.symbol}</span>
+            
+            <div className="hover-flyout" style={{
+              position: 'absolute', top: '100%', right: '0', 
+              background: 'white', border: '1px solid #e2e8f0', borderRadius: '12px',
+              boxShadow: '0 10px 25px rgba(0,0,0,0.1)', padding: '15px', width: '220px',
+              zIndex: 100, textAlign: 'left', marginTop: '10px'
+            }}>
+               <h4 style={{ margin: '0 0 10px 0', fontSize: '0.85rem', color: '#64748b' }}>{t('language_region') || 'Language / ภาษา / 语言'}</h4>
+               {Object.entries(LANGUAGES).map(([code, name]) => (
+                  <label key={code} style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '8px 0', cursor: 'pointer', transition: 'background 0.2s' }}>
+                    <input 
+                      type="radio" 
+                      name="global_lang_nav" 
+                      checked={language === code}
+                      onChange={() => changeLanguage(code)}
+                      style={{ cursor: 'pointer', accentColor: 'var(--teal)' }}
+                    />
+                    <span style={{ fontSize: '0.9rem', fontWeight: language === code ? 700 : 400, color: 'var(--text-primary)' }}>{name}</span>
+                  </label>
+               ))}
+               <hr style={{ margin: '15px 0', border: 'none', borderTop: '1px solid #e2e8f0' }} />
+               <Link to="/settings" style={{ display: 'block', textAlign: 'center', fontSize: '0.8rem', color: 'var(--teal)', textDecoration: 'none', fontWeight: 700 }}>
+                 {t('manage_preferences') || 'Manage Preferences'}
+               </Link>
+            </div>
+          </div>
 
           {/* Search Placeholder */}
           <button className="nav-action-icon" style={{ border: 'none', background: 'none' }}>

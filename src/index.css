@@ -1960,3 +1960,33 @@ body {
 }
 
 .verified-trust-badge svg { width: 12px; height: 12px; }
+
+/* ==========================================
+   Hover Menu Flyout (Global Action Hub)
+   ========================================== */
+
+.hover-menu-container:hover .hover-flyout {
+  display: block !important;
+  animation: fadeIn 0.2s ease-out;
+}
+
+.hover-flyout {
+  display: none;
+}
+
+/* ==========================================
+   Customer Hub 6-Grid Styles
+   ========================================== */
+.help-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 10px 25px rgba(0,0,0,0.08) !important;
+  border-color: var(--teal) !important;
+}
+
+.help-card svg {
+  transition: transform 0.2s;
+}
+
+.help-card:hover svg {
+  transform: scale(1.1);
+}
