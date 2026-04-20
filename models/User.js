@@ -57,6 +57,15 @@ const userSchema = new mongoose.Schema({
     preferredCurrency: {
         type: String,
         default: "THB"
+    },
+    // ระบบเศรษฐกิจภายใน (Elite Economy)
+    walletBalance: {
+        type: Number,
+        default: 0
+    },
+    elitePoints: {
+        type: Number,
+        default: 0
     }
 }, { 
     timestamps: true // สร้าง createdAt และ updatedAt ให้อัตโนมัติ

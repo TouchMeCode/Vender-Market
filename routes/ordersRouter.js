@@ -34,6 +34,31 @@ router.post('/', protect, async (req, res) => {
             taxInvoice: req.body.taxInvoice || { requested: false }
         });
 
+        // [Elite Economy] Handle Wallet Payment
+        if (paymentMethod === 'EliteWallet') {
+            const User = require('../models/User');
+            const userProfile = await User.findById(req.user.id);
+            if (userProfile.walletBalance < totalPrice) {
+                return res.status(400).json({ message: "พลช (System): ยอดเงินใน Elite Wallet ไม่เพียงพอ กรุณาเติมเงินก่อนครับ" });
+            }
+            
+            // Deduct funds
+            userProfile.walletBalance -= totalPrice;
+            await userProfile.save();
+
+            // Record transaction
+            const Transaction = require('../models/Transaction');
+            const transaction = new Transaction({
+                user: req.user.id,
+                amount: totalPrice,
+                type: 'debit',
+                description: `Payment for Order #${orderId_temp || 'MarketItem'}`,
+                source: 'Elite Wallet',
+                order: null // Will link after save
+            });
+            await transaction.save();
+        }
+
         const createdOrder = await order.save();
 
         // [Elite Real-Time] Broadcast order to Admin & Vendor

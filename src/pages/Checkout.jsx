@@ -206,6 +206,45 @@ export default function Checkout() {
           {step !== 3 && (
             <aside>
               <div style={{ background: '#f8fafc', padding: '32px', borderRadius: '24px', border: '1px solid #e2e8f0', position: 'sticky', top: '100px' }}>
+                <h3 style={{ fontSize: '1.2rem', fontWeight: '800', marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  💳 {t('payment_method') || 'Secure Payment'}
+                </h3>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                  {['PromptPay', 'EliteWallet', 'CreditCard', 'CashOnDelivery'].map((method) => (
+                    <label 
+                      key={method}
+                      style={{ 
+                        padding: '16px', 
+                        borderRadius: '12px', 
+                        border: paymentMethod === method ? '2px solid var(--teal)' : '1px solid #e2e8f0',
+                        background: paymentMethod === method ? 'var(--teal-light)' : 'white',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '12px',
+                        cursor: 'pointer',
+                        transition: 'all 0.2s'
+                      }}
+                    >
+                      <input 
+                        type="radio" 
+                        name="payment" 
+                        checked={paymentMethod === method}
+                        onChange={() => setPaymentMethod(method)}
+                        style={{ accentColor: 'var(--teal)' }}
+                      />
+                      <div style={{ display: 'flex', flexDirection: 'column' }}>
+                          <span style={{ fontWeight: 700, fontSize: '0.95rem' }}>
+                              {method === 'EliteWallet' ? 'Vender Elite Wallet' : method}
+                              {method === 'EliteWallet' && <span style={{ marginLeft: '8px', background: 'var(--teal)', color: 'white', padding: '2px 8px', borderRadius: '4px', fontSize: '0.65rem' }}>FAST</span>}
+                          </span>
+                          <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
+                              {method === 'EliteWallet' ? 'Pay instantly using store credit' : 'Standard secure gateway'}
+                          </span>
+                      </div>
+                    </label>
+                  ))}
+                </div>
+                <div className="divider" style={{ margin: '20px 0', borderTop: '2px dashed #cbd5e1' }}></div>
                 <h3 style={{ marginBottom: '24px', fontWeight: 800 }}>Order Summary</h3>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                   {cart.map(item => (

@@ -89,12 +89,53 @@ export default function MyOrders() {
                   ))}
                 </div>
 
-                <div className="order-footer" style={{ paddingTop: '16px', borderTop: '1px dashed var(--border-light)', fontSize: '0.85rem' }}>
+                <div className="order-footer" style={{ paddingTop: '16px', borderTop: '1px dashed var(--border-light)', fontSize: '0.85rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
                     <span>📍</span>
                     <span style={{ color: 'var(--text-secondary)' }}>
                       จัดส่งไปที่: {order.shippingAddress.address}, {order.shippingAddress.city} {order.shippingAddress.postalCode}
                     </span>
+                  </div>
+                  <div style={{ display: 'flex', gap: '10px' }}>
+                    <button 
+                      className="btn btn-sm btn-secondary" 
+                      onClick={() => navigate(`/track/${order._id}`)}
+                    >
+                      🚚 ติดตามสถานะ
+                    </button>
+                    <button 
+                      className="btn btn-sm btn-danger" 
+                      style={{ border: '1px solid #fee2e2' }}
+                      onClick={async () => {
+                        const reason = window.prompt("ระบุเหตุผลในการร้องเรียน (เช่น สินค้าไม่ตรงปก, ชำรุด):");
+                        if (!reason) return;
+                        
+                        try {
+                          const res = await fetch(`${API_URL}/disputes`, {
+                            method: 'POST',
+                            headers: {
+                              'Content-Type': 'application/json',
+                              'Authorization': `Bearer ${localStorage.getItem("vendorhub_token")}`
+                            },
+                            body: JSON.stringify({
+                              orderId: order._id,
+                              reason,
+                              initialMessage: `ลูกค้าเปิดข้อพิพาท: ${reason}`
+                            })
+                          });
+                          const newDispute = await res.json();
+                          if (res.ok) {
+                            navigate(`/support/dispute/${newDispute._id}`);
+                          } else {
+                            alert(newDispute.message || "เกิดข้อผิดพลาด");
+                          }
+                        } catch (err) {
+                          console.error(err);
+                        }
+                      }}
+                    >
+                      🆘 ต้องการความช่วยเหลือ?
+                    </button>
                   </div>
                 </div>
               </div>

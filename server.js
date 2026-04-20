@@ -42,12 +42,16 @@ const productRoutes = require('./routes/productRoutes');
 const authRouter = require('./routes/authRouter');
 const shopsRouter = require('./routes/shopsRouter');
 const ordersRouter = require('./routes/ordersRouter');
+const disputeRoutes = require('./routes/disputeRoutes');
+const transactionRoutes = require('./routes/transactionRoutes');
 const uploadRouter = require('./routes/uploadRouter');
 
 // Mount Routes
 app.use('/api/auth', authRouter);
 app.use('/api/shops', shopsRouter);
 app.use('/api/orders', ordersRouter);
+app.use('/api/disputes', disputeRoutes);
+app.use('/api/transactions', transactionRoutes);
 app.use('/api/upload', uploadRouter);
 app.use('/api/users', userRoutes);
 app.use('/api/products', productRoutes);

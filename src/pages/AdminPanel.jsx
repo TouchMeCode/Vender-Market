@@ -14,6 +14,7 @@ export default function AdminPanel() {
   const [products, setProducts] = useState([]);
   const [activeTab, setActiveTab] = useState("analytics");
   const [isCollapsed, setIsCollapsed] = useState(false);
+  const [disputes, setDisputes] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -26,10 +27,13 @@ export default function AdminPanel() {
     });
 
     socket.on('order_update', () => fetchData());
+    
+    socket.on('dispute_update', () => fetchData());
 
     return () => {
       socket.off('new_order');
       socket.off('order_update');
+      socket.off('dispute_update');
     };
   }, []);
 
@@ -38,15 +42,17 @@ export default function AdminPanel() {
       const token = localStorage.getItem("vendorhub_token");
       const headers = { Authorization: `Bearer ${token}` };
       
-      const [ordersRes, usersRes, productsRes] = await Promise.all([
+      const [ordersRes, usersRes, productsRes, disputeRes] = await Promise.all([
         fetch(`${import.meta.env.VITE_API_URL}/orders`, { headers }).then(r => r.json()),
         fetch(`${import.meta.env.VITE_API_URL}/users`, { headers }).then(r => r.json()),
-        fetch(`${import.meta.env.VITE_API_URL}/products`).then(r => r.json())
+        fetch(`${import.meta.env.VITE_API_URL}/products`).then(r => r.json()),
+        fetch(`${import.meta.env.VITE_API_URL}/disputes`, { headers }).then(r => r.json())
       ]);
       
       setOrders(ordersRes);
       setUsers(usersRes);
       setProducts(productsRes);
+      setDisputes(disputeRes);
       setLoading(false);
     } catch (err) {
       console.error(err);
@@ -123,6 +129,16 @@ export default function AdminPanel() {
           >
             <div className="sidebar-icon"><ShieldCheck size={20} /></div>
             <span className="sidebar-label">Verification</span>
+          </div>
+          <div 
+            className={`sidebar-item ${activeTab === 'crisis' ? 'active' : ''}`}
+            onClick={() => setActiveTab('crisis')}
+          >
+            <div className="sidebar-icon"><AlertCircle size={20} /></div>
+            <span className="sidebar-label">Crisis Center</span>
+            {disputes.filter(d => d.status === 'admin_review').length > 0 && (
+              <span className="cart-badge" style={{ position: 'static', marginLeft: '5px' }}>{disputes.filter(d => d.status === 'admin_review').length}</span>
+            )}
           </div>
         </nav>
 
@@ -229,36 +245,48 @@ export default function AdminPanel() {
           </div>
         )}
 
-        {activeTab === 'users' && (
+        {activeTab === 'crisis' && (
           <div className="card" style={{ padding: '40px' }}>
-            <h3>Global Network Citizens</h3>
-            <div className="table-responsive" style={{ marginTop: '24px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '32px' }}>
+              <h3>Elite Mediation Bureau</h3>
+              <div style={{ background: '#fee2e2', color: '#991b1b', padding: '6px 16px', borderRadius: '8px', fontSize: '0.85rem', fontWeight: 800 }}>
+                CRITICAL: {disputes.filter(d => d.status === 'admin_review').length} Escalations
+              </div>
+            </div>
+            
+            <div className="table-responsive">
               <table className="table">
                 <thead>
                   <tr>
-                    <th>Identity</th>
-                    <th>Role</th>
-                    <th>Market Trust</th>
+                    <th>Ref ID</th>
+                    <th>Requester</th>
+                    <th>Reason</th>
+                    <th>Priority</th>
+                    <th>Action</th>
                   </tr>
                 </thead>
                 <tbody>
-                   {Array.isArray(users) && users.map(u => (
-                     <tr key={u._id}>
-                       <td>
-                         <div style={{ fontWeight: 700 }}>{u.username}</div>
-                         <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>{u.email}</div>
-                       </td>
-                       <td><span className="elite-badge badge-trending">{u.role}</span></td>
-                       <td>
-                         {u.isVerified ? (
-                           <span className="verified-trust-badge">Verified Elite</span>
-                         ) : (
-                           <span style={{ color: '#94a3b8', fontSize: '0.7rem' }}>Standard</span>
-                         )}
-                       </td>
-                     </tr>
-                   ))}
-                 </tbody>
+                  {disputes.map(d => (
+                    <tr key={d._id} style={{ background: d.status === 'admin_review' ? '#fef2f2' : 'transparent' }}>
+                      <td style={{ fontSize: '0.75rem' }}>#{d._id.slice(-8).toUpperCase()}</td>
+                      <td>{d.buyer?.username}</td>
+                      <td>{d.reason}</td>
+                      <td>
+                         <span className={`badge ${d.status === 'admin_review' ? 'badge-danger' : 'badge-success'}`}>
+                           {d.status === 'admin_review' ? 'ADMIN_NEEDED' : d.status}
+                         </span>
+                      </td>
+                      <td>
+                        <button 
+                          className="btn btn-sm btn-teal" 
+                          onClick={() => window.open(`/support/dispute/${d._id}`, '_blank')}
+                        >
+                          Step In
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
               </table>
             </div>
           </div>

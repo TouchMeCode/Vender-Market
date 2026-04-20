@@ -42,10 +42,10 @@ export default function Settings() {
             <ChevronRight style={{ color: '#cbd5e1', alignSelf: 'center' }} />
           </div>
 
-          {/* Card 2: Contact Support */}
-          <div className="help-card" onClick={() => handleCardClick('support')} style={{ cursor: 'pointer', background: 'white', padding: '24px', borderRadius: '16px', border: '1px solid #e2e8f0', display: 'flex', gap: '16px', transition: 'all 0.2s', boxShadow: '0 4px 6px rgba(0,0,0,0.02)' }}>
-            <div style={{ padding: '12px', background: '#eff6ff', borderRadius: '12px', color: '#3b82f6', height: 'fit-content' }}>
-              <Headset size={28} />
+          {/* Card 2: Support */}
+          <div className="help-card" onClick={() => navigate('/support')} style={{ cursor: 'pointer', background: 'white', padding: '24px', borderRadius: '16px', border: '1px solid #e2e8f0', display: 'flex', gap: '16px', transition: 'all 0.2s', boxShadow: '0 4px 6px rgba(0,0,0,0.02)' }}>
+            <div style={{ padding: '12px', background: '#f8fafc', borderRadius: '12px', color: '#64748b', height: 'fit-content' }}>
+              <ShieldAlert size={28} />
             </div>
             <div style={{ flex: 1 }}>
               <h3 style={{ fontSize: '1.1rem', fontWeight: 800, margin: '0 0 6px 0', color: 'var(--text)' }}>{t('hub_support') || 'Contact Elite Support'}</h3>
@@ -54,13 +54,13 @@ export default function Settings() {
             <ChevronRight style={{ color: '#cbd5e1', alignSelf: 'center' }} />
           </div>
 
-          {/* Card 3: Elite Discounts */}
-          <div className="help-card" onClick={() => handleCardClick('discounts')} style={{ cursor: 'pointer', background: 'white', padding: '24px', borderRadius: '16px', border: '1px solid #e2e8f0', display: 'flex', gap: '16px', transition: 'all 0.2s', boxShadow: '0 4px 6px rgba(0,0,0,0.02)' }}>
-            <div style={{ padding: '12px', background: '#fffbeb', borderRadius: '12px', color: '#f59e0b', height: 'fit-content' }}>
-              <Ticket size={28} />
+          {/* Card 3: Discounts / Wallet */}
+          <div className="help-card" onClick={() => navigate('/wallet')} style={{ cursor: 'pointer', background: 'white', padding: '24px', borderRadius: '16px', border: '1px solid #e2e8f0', display: 'flex', gap: '16px', transition: 'all 0.2s', boxShadow: '0 4px 6px rgba(0,0,0,0.02)' }}>
+            <div style={{ padding: '12px', background: '#f8fafc', borderRadius: '12px', color: '#64748b', height: 'fit-content' }}>
+              <Wallet size={28} />
             </div>
             <div style={{ flex: 1 }}>
-              <h3 style={{ fontSize: '1.1rem', fontWeight: 800, margin: '0 0 6px 0', color: 'var(--text)' }}>{t('hub_discounts') || 'Elite Discounts & Vouchers'}</h3>
+              <h3 style={{ fontSize: '1.1rem', fontWeight: 800, margin: '0 0 6px 0', color: 'var(--text)' }}>{t('hub_discounts') || 'Elite Global Wallet'}</h3>
               <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>{t('hub_discounts_desc') || 'Manage promo codes, store credit, and Elite points.'}</p>
             </div>
             <ChevronRight style={{ color: '#cbd5e1', alignSelf: 'center' }} />

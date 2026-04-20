@@ -18,6 +18,9 @@ import ShopProfile from "./pages/ShopProfile";
 import CartPage from "./pages/CartPage";
 import Settings from "./pages/Settings";
 import TrackingPage from "./pages/TrackingPage";
+import DisputeCenter from "./pages/DisputeCenter";
+import DisputeChat from "./pages/DisputeChat";
+import EliteWallet from "./pages/EliteWallet";
 
 export default function App() {
   return (
@@ -38,6 +41,9 @@ export default function App() {
               <Route path="/settings" element={<Settings />} />
               <Route path="/track" element={<TrackingPage />} />
               <Route path="/track/:id" element={<TrackingPage />} />
+        <Route path="/support" element={<DisputeCenter />} />
+        <Route path="/support/dispute/:id" element={<DisputeChat />} />
+        <Route path="/wallet" element={<EliteWallet />} />
 
               {/* Private Marketplace Routes */}
               <Route path="/my-orders" element={
