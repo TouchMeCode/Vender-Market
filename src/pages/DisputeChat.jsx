@@ -19,9 +19,6 @@ export default function DisputeChat() {
     useEffect(() => {
         fetchDispute();
 
-    useEffect(() => {
-        fetchDispute();
-
         // [Elite Phase F] Pusher Channel Subscription
         const channel = pusher.subscribe(`dispute-${id}`);
 
@@ -43,7 +40,6 @@ export default function DisputeChat() {
             channel.unsubscribe();
         };
     }, [id]);
-    }, [id]);
 
     useEffect(() => {
         if (scrollRef.current) {
@@ -53,7 +49,7 @@ export default function DisputeChat() {
 
     const fetchDispute = () => {
         fetch(`${import.meta.env.VITE_API_URL}/disputes/${id}`, {
-            headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+            headers: { 'Authorization': `Bearer ${localStorage.getItem('vendorhub_token')}` }
         })
         .then(res => res.json())
         .then(data => {
@@ -68,7 +64,7 @@ export default function DisputeChat() {
             method: 'POST',
             headers: { 
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${localStorage.getItem('token')}` 
+                'Authorization': `Bearer ${localStorage.getItem('vendorhub_token')}` 
             },
             body: JSON.stringify({ text })
         });
@@ -81,7 +77,7 @@ export default function DisputeChat() {
             method: 'PATCH',
             headers: { 
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${localStorage.getItem('token')}` 
+                'Authorization': `Bearer ${localStorage.getItem('vendorhub_token')}` 
             },
             body: JSON.stringify({ status: 'admin_review' })
         });

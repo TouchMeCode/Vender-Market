@@ -14,7 +14,7 @@ export default function DisputeCenter() {
 
     useEffect(() => {
         fetch(`${import.meta.env.VITE_API_URL}/disputes`, {
-            headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+            headers: { 'Authorization': `Bearer ${localStorage.getItem('vendorhub_token')}` }
         })
         .then(res => res.json())
         .then(data => {

@@ -1,3 +1,4 @@
+import React, { useState, useEffect } from "react";
 import { useSettings } from "../context/SettingsContext";
 import pusher from "../pusher";
 import { 
@@ -18,8 +19,6 @@ export default function AdminPanel() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetchData();
-
     fetchData();
 
     // [Elite Phase F] Subscribe to Pusher Channels

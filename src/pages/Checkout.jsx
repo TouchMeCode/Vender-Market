@@ -6,15 +6,18 @@ import PromptPayQR from "../components/PromptPayQR";
 import { ShieldCheck, Receipt, Truck, CreditCard, ChevronRight, CheckCircle } from "lucide-react";
 
 export default function Checkout() {
-  const { cart, clearCart, getCartTotal } = useCart();
+  const { items: cart, clearCart, total: cartTotal } = useCart();
   const { t, formatPrice, currency, language } = useSettings();
   const [step, setStep] = useState(1); // 1: Shipping, 2: Payment, 3: Success
+  const [paymentMethod, setPaymentMethod] = useState("PromptPay");
   const navigate = useNavigate();
   
   const [address, setAddress] = useState({ 
     street: "", city: "", postalCode: "", country: "Thailand" 
   });
   const [taxInfo, setTaxInfo] = useState({ requested: false, name: '', taxId: '', address: '' });
+
+  const getCartTotal = () => cartTotal;
 
   const currentCurrency = CURRENCIES.find(c => c.code === currency) || CURRENCIES[0];
 

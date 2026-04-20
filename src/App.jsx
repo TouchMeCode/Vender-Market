@@ -21,6 +21,7 @@ import TrackingPage from "./pages/TrackingPage";
 import DisputeCenter from "./pages/DisputeCenter";
 import DisputeChat from "./pages/DisputeChat";
 import EliteWallet from "./pages/EliteWallet";
+import MyOrders from "./pages/MyOrders";
 
 export default function App() {
   return (
