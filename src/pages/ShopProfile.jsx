@@ -1,12 +1,13 @@
-import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
+import { useSettings } from '../context/SettingsContext';
+import { ShoppingCart, ShieldCheck } from 'lucide-react';
 import ToastContainer, { useToast } from "../components/Toast";
 import Spinner from "../components/Spinner";
 
 export default function ShopProfile() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { t, formatPrice, language } = useSettings();
   const [shopProducts, setShopProducts] = useState([]);
   const [vendorName, setVendorName] = useState("Loading...");
   const [loading, setLoading] = useState(true);
@@ -50,7 +51,7 @@ export default function ShopProfile() {
 
   return (
     <div className="page-container">
-      {loading && <Spinner text="Loading shop profile..." />}
+      {loading && <Spinner text={t("loading") || "Loading shop profile..."} />}
       <ToastContainer toasts={toasts} />
       
       <div className="hero-section animate-fade-in" style={{ height: '240px', marginBottom: '32px' }}>
@@ -62,7 +63,7 @@ export default function ShopProfile() {
         />
         <div className="hero-overlay" style={{ background: 'rgba(0,0,0,0.5)' }}>
           <h1 className="hero-title" style={{ margin: 0, fontSize: '3rem' }}>{vendorName}</h1>
-          <p style={{ color: 'rgba(255,255,255,0.8)', marginTop: '8px' }}>Explore all products from this vendor</p>
+          <p style={{ color: 'rgba(255,255,255,0.8)', marginTop: '8px' }}>{t("explore_shop_products") || "Explore all products from this vendor"}</p>
         </div>
       </div>
 
@@ -73,9 +74,9 @@ export default function ShopProfile() {
       {!loading && shopProducts.length === 0 && (
         <div className="empty-state animate-fade-in">
           <span className="empty-icon">🏪</span>
-          <h3>No products available</h3>
-          <p>This shop hasn't listed any products yet.</p>
-          <button className="btn btn-teal" onClick={() => navigate('/')}>Back to Home</button>
+          <h3>{t("no_products_available") || "No products available"}</h3>
+          <p>{t("shop_empty") || "This shop hasn't listed any products yet."}</p>
+          <button className="btn btn-teal" onClick={() => navigate('/')}>{t("back_to_home") || "Back to Home"}</button>
         </div>
       )}
 
@@ -93,19 +94,23 @@ export default function ShopProfile() {
                 alt={product.name} 
                 className="product-image" 
               />
+              <button className="product-heart">🤍</button>
             </div>
             <div className="product-info">
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '8px' }}>
+                <ShieldCheck size={14} color="var(--teal)" />
+                <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--teal)' }}>{t("elite_verified") || "Elite Verified"}</span>
+              </div>
               <h3 className="product-name">{product.name}</h3>
               <p className="product-desc">{product.description}</p>
-              <div className="product-footer">
-                <span className="product-price">฿{product.price.toLocaleString()}</span>
+              <div className="product-footer" style={{ marginTop: '12px' }}>
+                <span className="product-price">{formatPrice(product.price)}</span>
                 <button
-                  className="btn-add-cart"
+                  className="btn btn-sm btn-teal"
                   onClick={(e) => handleAddToCart(product, e)}
                   disabled={product.stock === 0}
-                  style={{ opacity: product.stock === 0 ? 0.5 : 1 }}
                 >
-                  Add to Cart
+                  <ShoppingCart size={16} />
                 </button>
               </div>
             </div>

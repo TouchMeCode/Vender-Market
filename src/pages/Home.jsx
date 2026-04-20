@@ -89,42 +89,33 @@ export default function Home() {
         <div className="product-grid">
           {filteredProducts.map((product) => (
             <div key={product._id} className="product-card animate-scale-in">
-              <div className="product-img-wrapper" onClick={() => navigate(`/products/${product._id}`)}>
+              <div className="product-image-wrapper" onClick={() => navigate(`/products/${product._id}`)}>
                 <img 
                   src={product.images?.[0] || 'https://images.unsplash.com/photo-1523381210434-271e8be1f52b?q=80&w=2670&auto=format&fit=crop'} 
                   alt={product.name} 
-                  className="product-img"
+                  className="product-image"
                   onError={(e) => { e.target.src = 'https://images.unsplash.com/photo-1523381210434-271e8be1f52b?q=80&w=2670&auto=format&fit=crop'; }}
                 />
-                
-                {product.stock > 0 && product.stock < 10 && (
-                  <div className="elite-badge badge-low-stock" style={{ position: 'absolute', top: '15px', left: '15px' }}>
-                    <Flame size={12} /> Only {product.stock} {t('scarcity')}
-                  </div>
-                )}
-                
-                <button className="wishlist-btn"><Heart size={18} /></button>
+                <button className="product-heart"><Heart size={18} /></button>
               </div>
               
               <div className="product-info">
-                <div className="sold-by-brand">
-                  <ShieldCheck size={14} color="#14b8a6" />
-                  <span style={{ fontSize: '0.75rem', fontWeight: 600 }}>Elite Verified</span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '8px' }}>
+                  <ShieldCheck size={14} color="var(--teal)" />
+                  <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--teal)' }}>Elite Verified</span>
                 </div>
-                <h3 className="product-title" onClick={() => navigate(`/products/${product._id}`)}>{product.name}</h3>
-                <div className="product-price-row">
+                <h3 className="product-name" onClick={() => navigate(`/products/${product._id}`)}>{product.name}</h3>
+                <p className="product-desc">{product.description}</p>
+                
+                <div className="product-footer">
                   <span className="product-price">{formatPrice(product.price)}</span>
-                  <div className="verified-trust-badge" style={{ fontSize: '0.6rem' }}>Tax Inc.</div>
-                </div>
-                
-                <div style={{ marginTop: '12px', fontSize: '0.7rem', color: 'var(--text-muted)' }}>
-                  {t('sold_by')} <Link to={`/shops/${product.vendor?._id}`} className="brand-link">{product.vendor?.username || 'Elite Designer'}</Link>
-                </div>
-                
-                <div style={{ marginTop: '20px' }}>
-                  <button onClick={() => addToCart({...product, quantity: 1})} className="btn btn-outline" style={{ width: '100%', justifyContent: 'center', gap: '8px' }}>
-                    <ShoppingCart size={16} /> {t('add_to_cart')}
+                  <button onClick={() => addToCart({...product, quantity: 1})} className="btn btn-sm btn-teal">
+                    <ShoppingCart size={16} />
                   </button>
+                </div>
+
+                <div style={{ marginTop: '12px', fontSize: '0.7rem', color: 'var(--text-muted)' }}>
+                  {t('sold_by')} <Link to={`/shops/${product.vendor?._id}`} className="brand-link" style={{ color: 'var(--teal)', fontWeight: 600 }}>{product.vendor?.username || 'Elite Designer'}</Link>
                 </div>
               </div>
             </div>

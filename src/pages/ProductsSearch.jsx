@@ -1,12 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
+import { useSettings } from '../context/SettingsContext';
+import { ShoppingCart, ShieldCheck } from 'lucide-react';
 import ToastContainer, { useToast } from "../components/Toast";
 import Spinner from "../components/Spinner";
 
 export default function ProductsSearch() {
   const navigate = useNavigate();
   const location = useLocation();
+  const { t, formatPrice } = useSettings();
   const searchParams = new URLSearchParams(location.search);
   const initialSearch = searchParams.get("q") || "";
 
@@ -35,7 +38,7 @@ export default function ProductsSearch() {
       })
       .catch(err => {
         console.error(err);
-        addToast("Error fetching products");
+        addToast(t("error_fetching_data") || "Error fetching products");
       })
       .finally(() => setLoading(false));
   }, []);
@@ -57,7 +60,7 @@ export default function ProductsSearch() {
       price: product.price,
       image: product.images?.[0] || 'https://via.placeholder.com/300'
     });
-    addToast(`"${product.name}" added to cart!`);
+    addToast(`"${product.name}" ${t("added_to_cart") || "added to cart!"}`);
   };
 
   const filtered = products.filter((p) => {
@@ -71,20 +74,20 @@ export default function ProductsSearch() {
 
   return (
     <div className="page-container">
-      {loading && <Spinner text="Searching products..." />}
+      {loading && <Spinner text={t("loading") || "Searching..."} />}
       <ToastContainer toasts={toasts} />
       
       <div className="page-header animate-fade-in" style={{ marginBottom: '24px' }}>
         <div>
-          <h1 className="page-title">Explore Products</h1>
-          <p className="page-subtitle">Find everything you need right here</p>
+          <h1 className="page-title">{t("explore_products") || "Explore Products"}</h1>
+          <p className="page-subtitle">{t("explore_subtitle") || "Find everything you need right here"}</p>
         </div>
       </div>
 
       <div className="search-filter-bar animate-fade-in" style={{ animationDelay: ".1s", display: 'flex', gap: '16px', flexDirection: 'column', marginBottom: '32px' }}>
         <input
           type="text"
-          placeholder="Search products..."
+          placeholder={t("search_products") || "Search products..."}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           style={{ width: '100%', padding: '12px 16px', borderRadius: 'var(--radius)', border: '1px solid var(--border)', fontSize: '1rem', outline: 'none' }}
@@ -105,8 +108,8 @@ export default function ProductsSearch() {
       {!loading && filtered.length === 0 && (
         <div className="empty-state animate-fade-in">
           <span className="empty-icon">🔍</span>
-          <h3>No products match your search</h3>
-          <p>Please try a different keyword or category.</p>
+          <h3>{t("no_products_found") || "No products match your search"}</h3>
+          <p>{t("try_different_keyword") || "Please try a different keyword or category."}</p>
         </div>
       )}
 
@@ -133,17 +136,20 @@ export default function ProductsSearch() {
               </button>
             </div>
             <div className="product-info">
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '8px' }}>
+                <ShieldCheck size={14} color="var(--teal)" />
+                <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--teal)' }}>{t("elite_verified")}</span>
+              </div>
               <h3 className="product-name">{product.name}</h3>
               <p className="product-desc">{product.description}</p>
-              <div className="product-footer">
-                <span className="product-price">฿{product.price.toLocaleString()}</span>
+              <div className="product-footer" style={{ marginTop: '12px' }}>
+                <span className="product-price">{formatPrice(product.price)}</span>
                 <button
-                  className="btn-add-cart"
+                  className="btn btn-sm btn-teal"
                   onClick={(e) => handleAddToCart(product, e)}
                   disabled={product.stock === 0}
-                  style={{ opacity: product.stock === 0 ? 0.5 : 1 }}
                 >
-                  Add to Cart
+                  <ShoppingCart size={16} />
                 </button>
               </div>
             </div>
