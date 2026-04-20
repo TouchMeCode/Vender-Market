@@ -31,6 +31,22 @@ const orderSchema = new mongoose.Schema({
         postalCode: { type: String, required: true },
         country: { type: String, required: true }
     },
+    // สรุปยอดเงินแยกส่วน (Senior Level Logistics)
+    itemsPrice: {
+        type: Number,
+        required: true,
+        default: 0.0
+    },
+    taxPrice: {
+        type: Number,
+        required: true,
+        default: 0.0
+    },
+    shippingPrice: {
+        type: Number,
+        required: true,
+        default: 0.0
+    },
     // วิธีการชำระเงิน
     paymentMethod: {
         type: String,

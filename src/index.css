@@ -10,11 +10,11 @@
    ========================================== */
 
 :root {
-  /* Teal / Seafoam accent */
-  --teal: #5BBCB4;
-  --teal-hover: #4AA9A1;
-  --teal-light: #E8F6F5;
-  --teal-dark: #3D9B93;
+  /* Teal / Seafoam accent (Elite 2.0 Refresh) */
+  --teal: #14b8a6;
+  --teal-hover: #0d9488;
+  --teal-light: #f0fdfa;
+  --teal-dark: #0f766e;
 
   /* Core palette */
   --white: #FFFFFF;
@@ -31,6 +31,11 @@
   /* Borders */
   --border: #E5E7EB;
   --border-light: #F3F4F6;
+
+  /* Sidebar Theme */
+  --sidebar-bg: #1e293b;
+  --sidebar-text: #f1f5f9;
+  --sidebar-hover: #334155;
 
   /* Status */
   --success: #10B981;
@@ -1599,4 +1604,143 @@ body {
   .header-actions .btn { flex: 1; }
 
   .login-container { padding: 32px 24px; }
+}
+
+/* ==================== DASHBOARD LAYOUT (ELITE 2.0) ==================== */
+.dashboard-container {
+  display: flex;
+  min-height: calc(100vh - 61px);
+  background-color: var(--bg);
+}
+
+.sidebar {
+  width: 280px;
+  background-color: var(--sidebar-bg);
+  color: var(--sidebar-text);
+  padding: 32px 0;
+  display: flex;
+  flex-direction: column;
+  transition: all 0.3s ease;
+  position: sticky;
+  top: 61px;
+  height: calc(100vh - 61px);
+  z-index: 90;
+}
+
+.sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sidebar-item {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 28px;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-weight: 500;
+  border-left: 4px solid transparent;
+  color: #94a3b8;
+  text-decoration: none;
+}
+
+.sidebar-item:hover {
+  background-color: var(--sidebar-hover);
+  color: white;
+}
+
+.sidebar-item.active {
+  background-color: var(--sidebar-hover);
+  border-left-color: var(--teal);
+  color: white;
+}
+
+.sidebar-icon {
+  font-size: 1.3rem;
+}
+
+.dashboard-content {
+  flex: 1;
+  padding: 40px;
+  overflow-y: auto;
+}
+
+/* ==================== BADGES & TRUST SIGNALS ==================== */
+.elite-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.badge-low-stock {
+  background: #fee2e2;
+  color: #dc2626;
+  border: 1px solid #fecaca;
+}
+
+.badge-best-seller {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fde68a;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+}
+
+.badge-trending {
+  background: #dcfce7;
+  color: #166534;
+  border: 1px solid #bbf7d0;
+}
+
+.sold-by-brand {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.brand-link {
+  color: var(--teal);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.brand-link:hover {
+  text-decoration: underline;
+}
+
+/* ==================== LOGISTICS SUMMARY ==================== */
+.logistics-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+  background: #f8fafc;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+}
+
+.logistics-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.95rem;
+  color: var(--text-secondary);
+}
+
+.logistics-total {
+  border-top: 2px solid var(--border);
+  padding-top: 12px;
+  margin-top: 8px;
+  font-weight: 800;
+  color: var(--text);
+  font-size: 1.25rem;
 }

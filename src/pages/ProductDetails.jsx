@@ -85,18 +85,49 @@ export default function ProductDetails() {
                 {product.description}
               </p>
               
-              <div style={{ background: 'var(--bg-hero)', padding: '16px', borderRadius: 'var(--radius-sm)', marginBottom: '24px' }}>
-                <p style={{ margin: 0, fontWeight: '600' }}>Vendor Information</p>
-                <p style={{ margin: '4px 0 0 0', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
-                  {product.vendor?.username || 'Unknown Vendor'}
-                </p>
+              <div style={{ background: 'var(--bg-hero)', padding: '16px', borderRadius: 'var(--radius-sm)', marginBottom: '24px', border: '1px solid var(--border-light)' }}>
+                <p style={{ margin: 0, fontWeight: '700', fontSize: '0.75rem', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Seller Information</p>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginTop: '8px' }}>
+                  <div style={{ width: '32px', height: '32px', borderRadius: '50%', background: 'var(--teal)', color: 'white', display: 'flex', alignItems: 'center', justifyItems: 'center', fontWeight: 800, fontSize: '0.8rem', paddingLeft: '8px' }}>
+                    {product.vendor?.username ? product.vendor.username.charAt(0).toUpperCase() : 'V'}
+                  </div>
+                  <div className="sold-by-brand">
+                    <span>Sold by</span>
+                    <span className="brand-link" style={{ fontSize: '1rem' }}>{product.vendor?.username || 'FashionHub Elite'}</span>
+                    <span style={{ color: 'var(--success)', fontSize: '0.9rem' }}>✔</span>
+                  </div>
+                </div>
               </div>
 
               <div style={{ marginTop: 'auto', paddingTop: '20px', borderTop: '1px solid var(--border)' }}>
                 <p style={{ color: product.stock > 0 ? 'var(--success)' : 'var(--danger)', marginBottom: '16px', fontWeight: '600', display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <span style={{ width: '10px', height: '10px', borderRadius: '50%', background: product.stock > 0 ? 'var(--success)' : 'var(--danger)', display: 'inline-block' }}></span>
-                  {product.stock > 0 ? `${product.stock} units available` : 'Out of stock'}
+                  {product.stock > 0 ? `${product.stock} units in global inventory` : 'Out of stock'}
+                  {product.stock < 10 && product.stock > 0 && (
+                    <span className="elite-badge badge-low-stock">Limited Scarcity</span>
+                  )}
                 </p>
+
+                {/* Amazon-style Logistics Estimator */}
+                <div style={{ marginBottom: '24px', border: '1px solid var(--border)', borderRadius: '12px', overflow: 'hidden' }}>
+                  <div style={{ background: '#f8fafc', padding: '10px 16px', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between' }}>
+                    <span style={{ fontSize: '0.85rem', fontWeight: 700 }}>Global Logistics Estimator</span>
+                    <span style={{ fontSize: '0.75rem', color: 'var(--teal)', fontWeight: 700 }}>VERIFIED</span>
+                  </div>
+                  <div style={{ padding: '16px', fontSize: '0.9rem' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
+                      <span style={{ color: 'var(--text-secondary)' }}>Shipping to: Thailand</span>
+                      <span style={{ fontWeight: 600 }}>฿199</span>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                      <span style={{ color: 'var(--text-secondary)' }}>Estimated Tax (7%):</span>
+                      <span style={{ fontWeight: 600 }}>฿{(product.price * 0.07).toLocaleString()}</span>
+                    </div>
+                    <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '12px', borderTop: '1px dashed var(--border)', paddingTop: '8px' }}>
+                      * Final shipping & taxes calculated at checkout based on destination.
+                    </p>
+                  </div>
+                </div>
                 
                 <div style={{ display: 'flex', gap: '16px' }}>
                   <button 

@@ -10,11 +10,10 @@ const Product = require('../models/Product');
 const { protect } = require('../middleware/authMiddleware');
 
 // 1. POST /api/orders/
-// ใช้สำหรับสร้างคำสั่งซื้อใหม่
-// Req. body: { orderItems[], shippingAddress, totalPrice, paymentMethod }
+// ใช้สำหรับสร้างคำสั่งซื้อใหม่ (แบบ Global Logistics)
 router.post('/', protect, async (req, res) => {
     try {
-        const { orderItems, shippingAddress, totalPrice, paymentMethod } = req.body;
+        const { orderItems, shippingAddress, itemsPrice, taxPrice, shippingPrice, totalPrice, paymentMethod } = req.body;
 
         if (!orderItems || orderItems.length === 0) {
             return res.status(400).json({ message: "No order items" });
@@ -22,9 +21,12 @@ router.post('/', protect, async (req, res) => {
 
         // สร้าง Order ใหม่
         const order = new Order({
-            user: req.user.id, // มาจาก authMiddleware
+            user: req.user.id,
             orderItems,
             shippingAddress,
+            itemsPrice,
+            taxPrice,
+            shippingPrice,
             totalPrice,
             paymentMethod
         });
@@ -46,7 +48,6 @@ router.post('/', protect, async (req, res) => {
 });
 
 // 2. GET /api/orders/my
-// ดึงประวัติคำสั่งซื้อของตัวเอง
 router.get('/my', protect, async (req, res) => {
     try {
         const orders = await Order.find({ user: req.user.id }).sort({ createdAt: -1 });
@@ -56,14 +57,13 @@ router.get('/my', protect, async (req, res) => {
     }
 });
 
-// 3. GET /api/orders
-// สำหรับ Admin ดูออเดอร์ทั้งหมดในระบบ
+// 3. GET /api/orders (Admin only)
 const { authorize } = require('../middleware/authMiddleware');
 router.get('/', protect, authorize('admin'), async (req, res) => {
     try {
         const orders = await Order.find()
             .populate('user', 'username email')
-            .populate('orderItems.product', 'name price')
+            .populate('orderItems.product', 'name price images')
             .sort({ createdAt: -1 });
         res.json(orders);
     } catch (error) {
@@ -71,20 +71,46 @@ router.get('/', protect, authorize('admin'), async (req, res) => {
     }
 });
 
-// 4. PATCH /api/orders/:id/status
-// สำหรับ Admin ปรับปรุงสถานะออเดอร์ (isPaid, isDelivered)
+// 4. PATCH /api/orders/:id/status (Admin only)
 router.patch('/:id/status', protect, authorize('admin'), async (req, res) => {
     try {
         const { isPaid, isDelivered } = req.body;
         const order = await Order.findById(req.params.id);
 
-        if (!order) {
-            return res.status(404).json({ message: "Order not found" });
-        }
+        if (!order) return res.status(404).json({ message: "Order not found" });
 
         if (isPaid !== undefined) {
             order.isPaid = isPaid;
             if (isPaid) order.paidAt = Date.now();
+        }
+        if (isDelivered !== undefined) {
+            order.isDelivered = isDelivered;
+            if (isDelivered) order.deliveredAt = Date.now();
+        }
+
+        const updatedOrder = await order.save();
+        res.json(updatedOrder);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+});
+
+// 5. PATCH /api/orders/:id/vendor-status (Vendor only)
+// ร้านค้าอัปเดตสถานะการส่งของออเดอร์ที่มีสินค้าของตัวเอง
+router.patch('/:id/vendor-status', protect, authorize('vendor'), async (req, res) => {
+    try {
+        const { isDelivered } = req.body;
+        const order = await Order.findById(req.params.id);
+        if (!order) return res.status(404).json({ message: "Order not found" });
+
+        // ตรวจสอบว่าในออเดอร์นี้ มีสินค้าที่ Vendor นี้เป็นเจ้าของอยู่จริงหรือไม่
+        const vendorProducts = await Product.find({ vendor: req.user.id }).distinct('_id');
+        const hasVendorProduct = order.orderItems.some(item => 
+            vendorProducts.some(vp => vp.toString() === item.product.toString())
+        );
+
+        if (!hasVendorProduct) {
+            return res.status(403).json({ message: "คุณไม่มีสิทธิ์อัปเดตออเดอร์นี้ (ไม่มีสินค้าของร้านคุณ)" });
         }
 
         if (isDelivered !== undefined) {
@@ -99,12 +125,13 @@ router.patch('/:id/status', protect, authorize('admin'), async (req, res) => {
     }
 });
 
-// 5. GET /api/orders/shop
-// สำหรับ Vendor ดูออเดอร์ที่มีสินค้าของร้านตัวเอง
-router.get('/shop', protect, async (req, res) => {
+// 6. GET /api/orders/shop
+router.get('/shop', protect, authorize('vendor'), async (req, res) => {
     try {
+        // ค้นหา Order ที่มีสินค้าที่ vendor นี้เป็นเจ้าของ
+        const vendorProducts = await Product.find({ vendor: req.user.id }).distinct('_id');
         const orders = await Order.find({
-            'orderItems.product': { $in: await Product.find({ vendor: req.user.id }).distinct('_id') }
+            'orderItems.product': { $in: vendorProducts }
         }).populate('user', 'username email').sort({ createdAt: -1 });
         
         res.json(orders);

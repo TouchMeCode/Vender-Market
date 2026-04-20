@@ -166,9 +166,20 @@ export default function Home() {
               </button>
             </div>
             <div className="product-info">
-              <h3 className="product-name">{product.name}</h3>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                <h3 className="product-name">{product.name}</h3>
+                {product.stock < 10 && (
+                  <span className="elite-badge badge-low-stock" style={{ fontSize: '0.6rem' }}>
+                    Only {product.stock}
+                  </span>
+                )}
+              </div>
               <p className="product-desc">{product.description}</p>
-              <div className="product-footer">
+              <div className="sold-by-brand">
+                <span>Sold by</span>
+                <span className="brand-link">{product.vendor?.username || "FashionHub"}</span>
+              </div>
+              <div className="product-footer" style={{ marginTop: '12px' }}>
                 <span className="product-price">฿{product.price.toLocaleString()}</span>
                 <button
                   className="btn-add-cart"
