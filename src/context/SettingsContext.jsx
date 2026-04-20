@@ -63,7 +63,13 @@ const translations = {
     shop_empty: "This shop hasn't listed any products yet.",
     back_to_home: "Back to Home",
     elite_verified: "Elite Verified",
-    loading: "Loading..."
+    loading: "Loading...",
+    verification_settings: "Identity Verification",
+    verification_desc: "Secure your account and gain the Elite badge by verifying your identity.",
+    status: "Status",
+    verified: "Verified",
+    unverified: "Unverified",
+    verify_now: "Verify Now"
   },
   th: {
     dashboard: "แดชบอร์ด",
@@ -104,7 +110,13 @@ const translations = {
     shop_empty: "ร้านค้านี้ยังไม่ได้ลงสินค้า",
     back_to_home: "กลับหน้าหลัก",
     elite_verified: "ผู้ขายยืนยันตัวตน (Elite)",
-    loading: "กำลังโหลด..."
+    loading: "กำลังโหลด...",
+    verification_settings: "ยืนยันตัวตน (KYC)",
+    verification_desc: "ยืนยันตัวตนเพื่อรักษาความปลอดภัยและรับป้ายสัญลักษณ์ Elite",
+    status: "สถานะ",
+    verified: "ยืนยันแล้ว",
+    unverified: "ยังไม่ยืนยัน",
+    verify_now: "ยืนยันตัวตนเลย"
   },
   cn: {
     dashboard: "仪表板",
