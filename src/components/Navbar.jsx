@@ -23,8 +23,8 @@ export default function Navbar() {
         
         {/* Brand Logo */}
         <Link to="/" className="navbar-brand" style={{ fontSize: '1.4rem', fontWeight: 900, display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <span style={{ color: 'var(--teal)' }}>FashionHub</span>
-          <span style={{ fontWeight: 400, opacity: 0.5 }}>Elite</span>
+          <span style={{ color: 'var(--teal)' }}>Vender</span>
+          <span style={{ fontWeight: 400, opacity: 0.8 }}>Market</span>
         </Link>
 
         {/* Dynamic Navigation */}

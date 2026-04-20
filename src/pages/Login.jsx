@@ -41,7 +41,7 @@ export default function Login() {
       {loading && <Spinner text={language === 'th' ? "กำลังยืนยันตัวตน..." : "Authenticating..."} />}
       <div className="login-container animate-fade-in">
         <div className="login-header">
-          <h1 style={{ fontWeight: 900, letterSpacing: '-0.05em' }}>FashionHub <span style={{ color: 'var(--teal)' }}>Elite</span></h1>
+          <h1 style={{ fontWeight: 900, letterSpacing: '-0.05em' }}>Vender <span style={{ color: 'var(--teal)' }}>Market</span></h1>
           <p className="login-subtitle">Global Enterprise Connection</p>
         </div>
 
