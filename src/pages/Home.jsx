@@ -69,19 +69,18 @@ export default function Home() {
 
       {/* Product Discovery Grid */}
       <div id="collection" className="container" style={{ padding: '80px 0' }}>
-        <header style={{ marginBottom: '50px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
-          <div>
-            <h2 style={{ fontSize: '2.5rem', fontWeight: 800 }}>Curated Global Collection</h2>
-            <p style={{ color: 'var(--text-secondary)' }}>Handpicked designs from our verified artisan network.</p>
-          </div>
-          <div className="hero-search" style={{ width: '300px', marginBottom: '10px' }}>
-             <Search size={18} style={{ marginLeft: '15px', color: '#94a3b8' }} />
+        <header style={{ marginBottom: '40px', textAlign: 'center' }}>
+          <h2 style={{ fontSize: '2.5rem', fontWeight: 800 }}>Curated Global Collection</h2>
+          <p style={{ color: 'var(--text-secondary)', marginBottom: '24px' }}>Handpicked designs from our verified artisan network.</p>
+          
+          <div className="hero-search" style={{ maxWidth: '500px', margin: '0 auto', display: 'flex', alignItems: 'center', background: 'white', borderRadius: '30px', boxShadow: '0 4px 12px rgba(0,0,0,0.05)', border: '1px solid #e2e8f0', overflow: 'hidden' }}>
+             <Search size={20} style={{ margin: '0 16px', color: '#94a3b8' }} />
              <input 
                type="text" 
                placeholder="Search designs..." 
                value={search}
                onChange={(e) => setSearch(e.target.value)}
-               style={{ border: 'none', background: 'transparent', width: '100%', padding: '12px', outline: 'none' }}
+               style={{ border: 'none', background: 'transparent', width: '100%', padding: '16px 16px 16px 0', outline: 'none', fontSize: '1rem' }}
              />
           </div>
         </header>
