@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation, Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../context/LanguageContext";
 import Spinner from "../components/Spinner";
@@ -12,6 +12,8 @@ export default function Login() {
   const { login } = useAuth();
   const { language } = useLanguage();
   const navigate = useNavigate();
+  const location = useLocation();
+  const from = location.state?.from?.pathname || "/";
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -25,7 +27,7 @@ export default function Login() {
       const userData = await login(email, password);
       if (userData.role === "vendor") navigate("/vendor");
       else if (userData.role === "admin") navigate("/admin");
-      else navigate("/");
+      else navigate(from, { replace: true });
     } catch (err) {
       setError("Login failed");
     } finally {

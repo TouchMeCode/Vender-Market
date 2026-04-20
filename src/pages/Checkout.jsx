@@ -86,25 +86,6 @@ export default function Checkout() {
         throw new Error(errorData.message || "Failed to create order");
       }
       
-      // 2. Decrement stock for each item (This should ideally be done on backend during order create, but keeping client logic as fallback/sync)
-      for(const item of items) {
-        try {
-          const productRes = await fetch(`${import.meta.env.VITE_API_URL}/products/${item.id}`);
-          const product = await productRes.json();
-          
-          if (product) {
-            const newStock = Math.max(0, product.stock - item.qty);
-            await fetch(`${import.meta.env.VITE_API_URL}/products/${item.id}/stock`, {
-              method: 'PATCH',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ stock: newStock })
-            });
-          }
-        } catch(err) {
-          console.error(`Failed to update stock for ${item.id}`, err);
-        }
-      }
-
       setOrderPlaced(true);
       clearCart();
       addToast("Order placed successfully! 🎉");
