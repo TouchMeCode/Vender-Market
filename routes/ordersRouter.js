@@ -56,13 +56,53 @@ router.get('/my', protect, async (req, res) => {
     }
 });
 
-// 3. GET /api/orders/shop
+// 3. GET /api/orders
+// สำหรับ Admin ดูออเดอร์ทั้งหมดในระบบ
+const { authorize } = require('../middleware/authMiddleware');
+router.get('/', protect, authorize('admin'), async (req, res) => {
+    try {
+        const orders = await Order.find()
+            .populate('user', 'username email')
+            .populate('orderItems.product', 'name price')
+            .sort({ createdAt: -1 });
+        res.json(orders);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+});
+
+// 4. PATCH /api/orders/:id/status
+// สำหรับ Admin ปรับปรุงสถานะออเดอร์ (isPaid, isDelivered)
+router.patch('/:id/status', protect, authorize('admin'), async (req, res) => {
+    try {
+        const { isPaid, isDelivered } = req.body;
+        const order = await Order.findById(req.params.id);
+
+        if (!order) {
+            return res.status(404).json({ message: "Order not found" });
+        }
+
+        if (isPaid !== undefined) {
+            order.isPaid = isPaid;
+            if (isPaid) order.paidAt = Date.now();
+        }
+
+        if (isDelivered !== undefined) {
+            order.isDelivered = isDelivered;
+            if (isDelivered) order.deliveredAt = Date.now();
+        }
+
+        const updatedOrder = await order.save();
+        res.json(updatedOrder);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+});
+
+// 5. GET /api/orders/shop
 // สำหรับ Vendor ดูออเดอร์ที่มีสินค้าของร้านตัวเอง
 router.get('/shop', protect, async (req, res) => {
     try {
-        // ค้นหา Order ที่มีสินค้าที่ vendor นี้เป็นเจ้าของ
-        // หมายเหตุ: ในระบบที่ซับซ้อนกว่านี้ เราอาจต้องทำ Sub-orders แยกตามร้านค้า
-        // แต่เบื้องต้นให้ดึง Order ทั้งหมดที่เกี่ยวข้องมาโชว์ก่อน
         const orders = await Order.find({
             'orderItems.product': { $in: await Product.find({ vendor: req.user.id }).distinct('_id') }
         }).populate('user', 'username email').sort({ createdAt: -1 });
@@ -72,7 +112,5 @@ router.get('/shop', protect, async (req, res) => {
         res.status(500).json({ message: error.message });
     }
 });
-
-module.exports = router;
 
 module.exports = router;

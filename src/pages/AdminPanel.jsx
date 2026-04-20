@@ -7,6 +7,7 @@ export default function AdminPanel() {
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [vendors, setVendors] = useState([]);
+  const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState("users");
   const [newUser, setNewUser] = useState({ username: '', email: '', password: '', role: 'customer' });
@@ -54,12 +55,32 @@ export default function AdminPanel() {
     }
   };
 
+  const fetchOrders = async () => {
+    try {
+      const token = localStorage.getItem("vendorhub_token");
+      const res = await fetch(`${API_URL}/orders`, {
+        headers: { "Authorization": `Bearer ${token}` }
+      });
+      if (!res.ok) throw new Error("Fetch failed");
+      const data = await res.json();
+      setOrders(data);
+    } catch (err) {
+      addToast("Failed to load orders. Using local mock data.", "info");
+      setOrders([
+        { _id: "o1", user: { username: "Test User", email: "test@test.com" }, totalPrice: 15900, isPaid: true, isDelivered: false, createdAt: new Date().toISOString() },
+        { _id: "o2", user: { username: "Demo Cust", email: "demo@test.com" }, totalPrice: 4500, isPaid: false, isDelivered: false, createdAt: new Date().toISOString() }
+      ]);
+    }
+  };
+
   useEffect(() => {
     setLoading(true);
     if (activeTab === "users") {
       fetchUsers().finally(() => setLoading(false));
-    } else {
+    } else if (activeTab === "products") {
       fetchProducts().finally(() => setLoading(false));
+    } else if (activeTab === "orders") {
+      fetchOrders().finally(() => setLoading(false));
     }
   }, [activeTab]);
 
@@ -87,7 +108,6 @@ export default function AdminPanel() {
         addToast(`Failed: ${err.message}`, "error");
       }
     } catch {
-      // Mock action on fail
       const created = { ...newUser, _id: Date.now().toString() };
       setUsers([created, ...users]);
       setNewUser({ username: '', email: '', password: '', role: 'customer' });
@@ -207,6 +227,29 @@ export default function AdminPanel() {
     } finally { setLoading(false); }
   };
 
+  const handleUpdateOrderStatus = async (orderId, updates) => {
+    setLoading(true);
+    try {
+      const token = localStorage.getItem("vendorhub_token");
+      const res = await fetch(`${API_URL}/orders/${orderId}/status`, {
+        method: "PATCH",
+        headers: { 
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`
+        },
+        body: JSON.stringify(updates),
+      });
+      if (res.ok) {
+        const updated = await res.json();
+        setOrders(orders.map(o => o._id === orderId ? { ...o, ...updated } : o));
+        addToast("Order status updated! ✅");
+      } else { throw new Error("API failed"); }
+    } catch {
+      setOrders(orders.map(o => o._id === orderId ? { ...o, ...updates } : o));
+      addToast("Order status updated locally! ✅");
+    } finally { setLoading(false); }
+  };
+
   // ========== RENDER ==========
   return (
     <div className="page-container">
@@ -216,7 +259,7 @@ export default function AdminPanel() {
       <div className="page-header animate-fade-in">
         <div>
           <h1 className="page-title">Admin Management</h1>
-          <p className="page-subtitle">Real-time database management — เพิ่ม/ลบ/แก้ไข ลงใน MongoDB โดยตรง</p>
+          <p className="page-subtitle">Real-time database management — ยกระดับสู่ระดับสากล</p>
         </div>
       </div>
 
@@ -236,12 +279,18 @@ export default function AdminPanel() {
         >
           📦 Manage Products & Stock
         </button>
+        <button
+          onClick={() => setActiveTab("orders")}
+          className={`btn ${activeTab === "orders" ? "btn-teal" : ""}`}
+          style={{ padding: '10px 20px' }}
+        >
+          📈 Sales & Orders
+        </button>
       </div>
 
       {/* ==================== USERS TAB ==================== */}
       {activeTab === "users" && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-          {/* Add User Form */}
           <div className="card animate-fade-in">
             <div className="card-header" style={{ borderBottom: '1px solid #e0e0e0', paddingBottom: '12px', marginBottom: '16px' }}>
               <h2>➕ Add New User</h2>
@@ -271,7 +320,6 @@ export default function AdminPanel() {
             </form>
           </div>
 
-          {/* User Table */}
           <div className="card animate-fade-in">
             <div className="card-header" style={{ borderBottom: '1px solid #e0e0e0', paddingBottom: '12px', marginBottom: '16px' }}>
               <h2>👤 User Roles</h2>
@@ -337,7 +385,6 @@ export default function AdminPanel() {
       {/* ==================== PRODUCTS TAB ==================== */}
       {activeTab === "products" && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-          {/* Add Product Form */}
           <div className="card animate-fade-in">
             <div className="card-header" style={{ borderBottom: '1px solid #e0e0e0', paddingBottom: '12px', marginBottom: '16px' }}>
               <h2>➕ Add New Product</h2>
@@ -377,7 +424,6 @@ export default function AdminPanel() {
             </form>
           </div>
 
-          {/* Product Table */}
           <div className="card animate-fade-in">
             <div className="card-header" style={{ borderBottom: '1px solid #e0e0e0', paddingBottom: '12px', marginBottom: '16px' }}>
               <h2>📦 Product Stock</h2>
@@ -424,6 +470,97 @@ export default function AdminPanel() {
                         >
                           🗑️ Delete
                         </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ==================== ORDERS TAB ==================== */}
+      {activeTab === "orders" && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+          {/* Analytics Cards */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '20px' }}>
+            <div className="card animate-fade-in" style={{ textAlign: 'center', background: 'linear-gradient(135deg, #14b8a6, #0e7490)', color: 'white', padding: '24px', borderRadius: '16px' }}>
+              <p style={{ fontSize: '0.9rem', opacity: 0.9, marginBottom: '8px' }}>Total Revenue (Cloud DB)</p>
+              <h2 style={{ fontSize: '2.5rem', fontWeight: 800 }}>฿{orders.reduce((acc, o) => acc + o.totalPrice, 0).toLocaleString()}</h2>
+            </div>
+            <div className="card animate-fade-in" style={{ textAlign: 'center', padding: '24px', borderRadius: '16px' }}>
+              <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', marginBottom: '8px' }}>Global Volume</p>
+              <h2 style={{ fontSize: '2.5rem', color: 'var(--teal)', fontWeight: 800 }}>{orders.length} <span style={{ fontSize: '1rem', color: 'var(--text-secondary)', fontWeight: 400 }}>orders</span></h2>
+            </div>
+            <div className="card animate-fade-in" style={{ textAlign: 'center', padding: '24px', borderRadius: '16px' }}>
+              <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', marginBottom: '8px' }}>Customer Base</p>
+              <h2 style={{ fontSize: '2.5rem', color: 'var(--text)', fontWeight: 800 }}>{users.filter(u => u.role === 'customer').length} <span style={{ fontSize: '1rem', color: 'var(--text-secondary)', fontWeight: 400 }}>users</span></h2>
+            </div>
+          </div>
+
+          {/* Orders Table */}
+          <div className="card animate-fade-in">
+            <div className="card-header" style={{ borderBottom: '1px solid #e0e0e0', paddingBottom: '12px', marginBottom: '16px' }}>
+              <h2>📜 Global Transaction Log</h2>
+              <span className="item-count">{orders.length} transactions</span>
+            </div>
+            <div style={{ overflowX: 'auto' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+                <thead>
+                  <tr style={{ borderBottom: '2px solid #e0e0e0' }}>
+                    <th style={{ padding: '12px' }}>Order ID</th>
+                    <th style={{ padding: '12px' }}>Customer</th>
+                    <th style={{ padding: '12px' }}>Date</th>
+                    <th style={{ padding: '12px' }}>Amount</th>
+                    <th style={{ padding: '12px' }}>Payment</th>
+                    <th style={{ padding: '12px' }}>Delivery</th>
+                    <th style={{ padding: '12px' }}>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {orders.map(order => (
+                    <tr key={order._id} style={{ borderBottom: '1px solid #eee' }}>
+                      <td style={{ padding: '12px', fontSize: '0.8rem', color: 'var(--text-secondary)' }}>{order._id.slice(-8).toUpperCase()}</td>
+                      <td style={{ padding: '12px' }}>
+                        <div style={{ fontWeight: 600 }}>{order.user?.username || 'Guest'}</div>
+                        <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>{order.user?.email}</div>
+                      </td>
+                      <td style={{ padding: '12px', fontSize: '0.85rem' }}>{new Date(order.createdAt).toLocaleDateString()}</td>
+                      <td style={{ padding: '12px', fontWeight: 700, color: 'var(--teal)' }}>฿{order.totalPrice.toLocaleString()}</td>
+                      <td style={{ padding: '12px' }}>
+                        <span style={{ 
+                          padding: '4px 8px', borderRadius: '4px', fontSize: '0.7rem', fontWeight: 700,
+                          background: order.isPaid ? '#dcfce7' : '#fee2e2', color: order.isPaid ? '#16a34a' : '#dc2626'
+                        }}>
+                          {order.isPaid ? 'PAID' : 'PENDING'}
+                        </span>
+                      </td>
+                      <td style={{ padding: '12px' }}>
+                        <span style={{ 
+                          padding: '4px 8px', borderRadius: '4px', fontSize: '0.7rem', fontWeight: 700,
+                          background: order.isDelivered ? '#dbeafe' : '#f3f4f6', color: order.isDelivered ? '#2563eb' : '#6b7280'
+                        }}>
+                          {order.isDelivered ? 'SHIPPED' : 'PREPARING'}
+                        </span>
+                      </td>
+                      <td style={{ padding: '12px' }}>
+                        <div style={{ display: 'flex', gap: '6px' }}>
+                          <button 
+                            className="btn btn-secondary btn-sm" 
+                            style={{ fontSize: '0.7rem', whiteSpace: 'nowrap' }}
+                            onClick={() => handleUpdateOrderStatus(order._id, { isPaid: !order.isPaid })}
+                          >
+                            Toggle Pay
+                          </button>
+                          <button 
+                            className="btn btn-secondary btn-sm" 
+                            style={{ fontSize: '0.7rem', whiteSpace: 'nowrap' }}
+                            onClick={() => handleUpdateOrderStatus(order._id, { isDelivered: !order.isDelivered })}
+                          >
+                            Toggle Ship
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}
