@@ -1,36 +1,49 @@
 const express = require('express'); // ดึง Express Framework มาใช้งาน
 const router = express.Router(); // สร้างตัวจัดการเส้นทาง (Router)
 const User = require('../models/User'); // ดึง Model ของ User มาเพื่อติดต่อกับ Database
+const { protect, authorize } = require('../middleware/authMiddleware');
 
-// GET all users: ดึงข้อมูลผู้ใช้ทั้งหมด
-router.get('/', async (req, res) => {
+// GET all users: ดึงข้อมูลผู้ใช้ทั้งหมด (Admin Only)
+router.get('/', protect, authorize('admin'), async (req, res) => {
     try {
-        // หา User ทั้งหมด, ไม่เอา password, และเรียงลำดับตามวันที่สร้าง (ใหม่สุดขึ้นก่อน)
         const users = await User.find().select('-password').sort({ createdAt: -1 });
-        res.json(users); // ส่งข้อมูลผู้ใช้กลับไปให้หน้าบ้านในรูปแบบ JSON
+        res.json(users);
     } catch (error) {
-        res.status(500).json({ message: error.message }); // ถ้าพัง ส่ง error 500 กลับไป
+        res.status(500).json({ message: error.message });
     }
 });
 
-// PATCH /:id/role: แก้ไขบทบาทของผู้ใช้ (เช่น เปลี่ยนจาก customer เป็น vendor)
-// TODO (พลช - Backend): เพิ่ม Auth Middleware ตรวจสอบว่าต้องเป็น Admin เท่านั้นถึงจะแก้ไข Role คนอื่นได้
-router.patch('/:id/role', async (req, res) => {
+// PATCH /:id/role: แก้ไขบทบาทของผู้ใช้ (Admin Only)
+router.patch('/:id/role', protect, authorize('admin'), async (req, res) => {
     try {
-        const { role } = req.body; // รับค่าบทบาทใหม่จาก body ของ request
-        // ตรวจสอบว่าบทบาทที่ส่งมาถูกต้องตามที่กำหนดไว้หรือไม่
+        const { role } = req.body;
         if (!['customer', 'vendor', 'admin'].includes(role)) {
-            return res.status(400).json({ message: 'Invalid role' }); // ถ้าไม่ใช่ ส่ง error 400 กลับไป
+            return res.status(400).json({ message: 'Invalid role' });
         }
         
-        // ค้นหาและอัปเดตบทบาท โดยใช้ ID ที่ส่งมาทาง URL
         const user = await User.findByIdAndUpdate(req.params.id, { role }, { new: true }).select('-password');
         if (!user) {
-            return res.status(404).json({ message: 'User not found' }); // ถ้าไม่เจอ User ส่ง error 404
+            return res.status(404).json({ message: 'User not found' });
         }
-        res.json(user); // ส่งข้อมูล User ที่อัปเดตแล้วกลับไป
+        res.json(user);
     } catch (error) {
-        res.status(500).json({ message: error.message }); // ถ้าพัง ส่ง error 500
+        res.status(500).json({ message: error.message });
+    }
+});
+
+// PATCH /:id/verify: ยืนยันตัวตน (Elite Trust KYC) - เฉพาะแอดมิน
+router.patch('/:id/verify', protect, authorize('admin'), async (req, res) => {
+    try {
+        const { isVerified } = req.body;
+        const user = await User.findById(req.params.id);
+        if (!user) return res.status(404).json({ message: 'User not found' });
+
+        user.isVerified = isVerified;
+        await user.save();
+
+        res.json({ message: `User ${isVerified ? 'verified' : 'unverified'} successfully ✨`, user });
+    } catch (error) {
+        res.status(500).json({ message: error.message });
     }
 });
 
@@ -55,18 +68,16 @@ router.post('/', async (req, res) => {
     }
 });
 
-// DELETE /:id (Delete a user): ลบผู้ใช้
-// TODO (พลช - Backend): เพิ่ม Auth Middleware ตรวจสอบว่าต้องเป็น Admin เท่านั้นถึงจะลบผู้ใช้ได้
-router.delete('/:id', async (req, res) => {
+// DELETE /:id (Delete a user): ลบผู้ใช้ (Admin Only)
+router.delete('/:id', protect, authorize('admin'), async (req, res) => {
     try {
-        // ค้นหาและลบผู้ใช้ตาม ID ที่ระบุ
         const user = await User.findByIdAndDelete(req.params.id);
         if (!user) {
-            return res.status(404).json({ message: 'User not found' }); // ถ้าไม่เจอ User ส่ง 404
+            return res.status(404).json({ message: 'User not found' });
         }
-        res.json({ message: 'User deleted successfully' }); // ส่งข้อความยืนยันการลบสำเร็จ
+        res.json({ message: 'User deleted successfully ✨' });
     } catch (error) {
-        res.status(500).json({ message: error.message }); // ถ้าพัง ส่ง error 500
+        res.status(500).json({ message: error.message });
     }
 });
 

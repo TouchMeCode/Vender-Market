@@ -30,7 +30,7 @@ export default function Login() {
       else if (userData.role === "admin") navigate("/admin");
       else navigate(from, { replace: true });
     } catch (err) {
-      setError("Authentication failed. Please verify your credentials.");
+      setError(t('auth_failed'));
     } finally {
       setLoading(false);
     }
@@ -38,7 +38,7 @@ export default function Login() {
 
   return (
     <div className="login-page">
-      {loading && <Spinner text={language === 'th' ? "กำลังยืนยันตัวตน..." : "Authenticating..."} />}
+      {loading && <Spinner text={t('authenticating')} />}
       <div className="login-container animate-fade-in">
         <div className="login-header">
           <h1 style={{ fontWeight: 900, letterSpacing: '-0.05em' }}>Vender <span style={{ color: 'var(--teal)' }}>Market</span></h1>
@@ -49,7 +49,7 @@ export default function Login() {
           {error && <div className="form-error" style={{ background: '#fef2f2', color: '#dc2626', padding: '12px', borderRadius: '8px', marginBottom: '20px', fontSize: '0.85rem' }}>{error}</div>}
 
           <div className="form-group">
-            <label htmlFor="email" style={{ fontSize: '0.75rem', fontWeight: 800, textTransform: 'uppercase', color: '#64748b' }}>{t('email') || 'Email Address'}</label>
+            <label htmlFor="email" style={{ fontSize: '0.75rem', fontWeight: 800, textTransform: 'uppercase', color: '#64748b' }}>{t('email')}</label>
             <input
               id="email"
               type="email"
@@ -62,7 +62,7 @@ export default function Login() {
           </div>
 
           <div className="form-group">
-            <label htmlFor="password" style={{ fontSize: '0.75rem', fontWeight: 800, textTransform: 'uppercase', color: '#64748b' }}>{t('password') || 'Security Code'}</label>
+            <label htmlFor="password" style={{ fontSize: '0.75rem', fontWeight: 800, textTransform: 'uppercase', color: '#64748b' }}>{t('password')}</label>
             <input
               id="password"
               type="password"
@@ -75,15 +75,15 @@ export default function Login() {
           </div>
 
           <button type="submit" className="btn btn-teal btn-block btn-lg" disabled={loading} style={{ height: '56px', fontSize: '1rem', fontWeight: 800 }}>
-            {loading ? "Verifying..." : t('login') || "Sign In to Elite Hub"}
+            {loading ? t('loading') : t('login')}
           </button>
 
           <div style={{ textAlign: "center", marginTop: '24px' }}>
              <span style={{ color: "#94a3b8", fontSize: "0.85rem" }}>
-               {t('no_account') || "New to the marketplace?"}{" "}
+               {t('no_account')}{" "}
              </span>
              <Link to="/register" style={{ color: "var(--teal)", fontWeight: 700, fontSize: "0.85rem" }}>
-               {t('sign_up') || 'Create Merchant Account'}
+               {t('sign_up')}
              </Link>
           </div>
         </form>

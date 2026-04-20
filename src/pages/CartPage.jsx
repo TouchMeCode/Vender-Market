@@ -35,10 +35,10 @@ export default function CartPage() {
       <div className="page-container">
         <div className="empty-state animate-fade-in">
           <span className="empty-icon">🛒</span>
-          <h3>Your cart is empty</h3>
-          <p>Add some products to get started</p>
+          <h3>{t('empty_cart_title')}</h3>
+          <p>{t('empty_cart_desc')}</p>
           <button className="btn btn-teal" onClick={() => navigate("/")}>
-            Browse Products
+            {t('discover_designs')}
           </button>
         </div>
       </div>
@@ -49,10 +49,10 @@ export default function CartPage() {
     <div className="page-container">
       <div className="page-header animate-fade-in">
         <div>
-          <h1 className="page-title">{t('cart') || 'Your Cart'}</h1>
+          <h1 className="page-title">{t('cart') || (language === 'th' ? 'ตะกร้าของคุณ' : 'Your Cart')}</h1>
           <p className="page-subtitle">{language === 'th' ? 'ตรวจสอบสินค้าในตะกร้าก่อนชำระเงิน' : 'Review items before checkout'}</p>
         </div>
-        <button className="btn btn-secondary" onClick={() => navigate("/")}>← {language === 'th' ? 'เลือกสินค้าต่อ' : 'Continue shopping'}</button>
+        <button className="btn btn-secondary" onClick={() => navigate("/")}>← {t('continue_discovering')}</button>
       </div>
 
       <div className="checkout-layout">
@@ -101,11 +101,11 @@ export default function CartPage() {
 
         <div className="animate-fade-in" style={{ animationDelay: ".15s" }}>
           <div className="card summary-card" style={{ position: 'sticky', top: '80px' }}>
-            <h2 style={{ marginBottom: '20px', fontSize: '1.2rem' }}>Order Summary</h2>
+            <h2 style={{ marginBottom: '20px', fontSize: '1.2rem' }}>{t('order_summary')}</h2>
 
             <div className="summary-rows">
               <div className="summary-row">
-                <span>{t('subtotal') || 'Subtotal'} ({items.length} items)</span>
+                <span>{t('subtotal')} ({items.length} {t('items') || (language === 'th' ? 'รายการ' : 'items')})</span>
                 <span>{formatPrice(total)}</span>
               </div>
               <div className="summary-row total-row" style={{ marginTop: '16px', paddingTop: '16px', borderTop: '2px dashed var(--border)' }}>
@@ -115,7 +115,7 @@ export default function CartPage() {
             </div>
             
             <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', textAlign: 'center', marginBottom: '16px' }}>
-              Shipping and taxes calculated at checkout
+              {language === 'th' ? 'ราคาไม่รวมค่าจัดส่งและภาษีสากล' : 'Shipping and taxes calculated at checkout'}
             </p>
 
             <button className="btn-pay" onClick={() => navigate('/checkout')} style={{ width: '100%', padding: '16px', fontSize: '1.1rem', fontWeight: 'bold', background: 'var(--text)' }}>

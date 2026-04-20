@@ -48,17 +48,17 @@ export default function Home() {
       }}>
         <div className="container" style={{ color: 'white', maxWidth: '700px' }}>
           <div className="verified-trust-badge" style={{ marginBottom: '20px', background: 'rgba(20, 184, 166, 0.2)', border: '1px solid var(--teal)', color: 'white' }}>
-            <Globe size={14} /> Global Trade Network Active
+            <Globe size={14} /> {t('live_hub')}
           </div>
           <h1 style={{ fontSize: '4.5rem', fontWeight: 900, lineHeight: 1.1, marginBottom: '20px' }}>
-            Elite Fashion.<br/>Global Standards.
+            {t('hero_title')}
           </h1>
           <p style={{ fontSize: '1.2rem', opacity: 0.9, marginBottom: '40px' }}>
-            The world's premier fashion marketplace. Secured PromptPay payments, real-time logistics, and verified designers from 7 superpower nations.
+            {t('hero_subtitle')}
           </p>
           <div style={{ display: 'flex', gap: '20px' }}>
             <button onClick={() => document.getElementById('collection').scrollIntoView({behavior: 'smooth'})} className="btn btn-primary" style={{ padding: '15px 40px', fontSize: '1.1rem' }}>
-              Shop New Collection
+              {t('shop_collection')}
             </button>
             <Link to="/settings" className="btn btn-secondary" style={{ padding: '15px 40px', fontSize: '1.1rem', background: 'white', color: 'black' }}>
               {t('language_settings')}
@@ -70,14 +70,14 @@ export default function Home() {
       {/* Product Discovery Grid */}
       <div id="collection" className="container" style={{ padding: '80px 0' }}>
         <header style={{ marginBottom: '40px', textAlign: 'center' }}>
-          <h2 style={{ fontSize: '2.5rem', fontWeight: 800 }}>Curated Global Collection</h2>
-          <p style={{ color: 'var(--text-secondary)', marginBottom: '24px' }}>Handpicked designs from our verified artisan network.</p>
+          <h2 style={{ fontSize: '2.5rem', fontWeight: 800 }}>{t('curated_collection')}</h2>
+          <p style={{ color: 'var(--text-secondary)', marginBottom: '24px' }}>{t('handpicked_designs')}</p>
           
           <div className="hero-search" style={{ maxWidth: '500px', margin: '0 auto', display: 'flex', alignItems: 'center', background: 'white', borderRadius: '30px', boxShadow: '0 4px 12px rgba(0,0,0,0.05)', border: '1px solid #e2e8f0', overflow: 'hidden' }}>
              <Search size={20} style={{ margin: '0 16px', color: '#94a3b8' }} />
              <input 
                type="text" 
-               placeholder="Search designs..." 
+               placeholder={t('search_designs')} 
                value={search}
                onChange={(e) => setSearch(e.target.value)}
                style={{ border: 'none', background: 'transparent', width: '100%', padding: '16px 16px 16px 0', outline: 'none', fontSize: '1rem' }}
@@ -90,7 +90,9 @@ export default function Home() {
             <div key={product._id} className="product-card animate-scale-in">
               <div className="product-image-wrapper" onClick={() => navigate(`/products/${product._id}`)}>
                 <img 
-                  src={product.images?.[0] || 'https://images.unsplash.com/photo-1523381210434-271e8be1f52b?q=80&w=2670&auto=format&fit=crop'} 
+                  src={product.images?.[0]?.startsWith('http') 
+                      ? product.images[0] 
+                      : `${import.meta.env.VITE_API_URL.replace('/api', '')}${product.images?.[0] || '/uploads/placeholder.png'}`} 
                   alt={product.name} 
                   className="product-image"
                   onError={(e) => { e.target.src = 'https://images.unsplash.com/photo-1523381210434-271e8be1f52b?q=80&w=2670&auto=format&fit=crop'; }}
@@ -101,7 +103,7 @@ export default function Home() {
               <div className="product-info">
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '8px' }}>
                   <ShieldCheck size={14} color="var(--teal)" />
-                  <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--teal)' }}>Elite Verified</span>
+                  <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--teal)' }}>{t('elite_verified')}</span>
                 </div>
                 <h3 className="product-name" onClick={() => navigate(`/products/${product._id}`)}>{product.name}</h3>
                 <p className="product-desc">{product.description}</p>
@@ -123,7 +125,7 @@ export default function Home() {
 
         {filteredProducts.length === 0 && (
            <div style={{ textAlign: 'center', padding: '100px 0' }}>
-             <p style={{ fontSize: '1.2rem', color: 'var(--text-secondary)' }}>No designs match your verification criteria.</p>
+             <p style={{ fontSize: '1.2rem', color: 'var(--text-secondary)' }}>{t('no_designs_match')}</p>
            </div>
         )}
       </div>

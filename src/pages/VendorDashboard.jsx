@@ -39,13 +39,15 @@ export default function VendorDashboard() {
       const token = localStorage.getItem("vendorhub_token");
       const headers = { Authorization: `Bearer ${token}` };
       
-      const [ordersRes, productsRes] = await Promise.all([
+      const [ordersRes, productsRes, categoriesRes] = await Promise.all([
         fetch(`${import.meta.env.VITE_API_URL}/orders/shop`, { headers }).then(r => r.json()),
-        fetch(`${import.meta.env.VITE_API_URL}/products/vendor`, { headers }).then(r => r.json())
+        fetch(`${import.meta.env.VITE_API_URL}/products/vendor`, { headers }).then(r => r.json()),
+        fetch(`${import.meta.env.VITE_API_URL}/products/categories`).then(r => r.json())
       ]);
       
-      setOrders(ordersRes);
-      setProducts(productsRes);
+      setOrders(Array.isArray(ordersRes) ? ordersRes : []);
+      setProducts(Array.isArray(productsRes) ? productsRes : []);
+      setCategories(Array.isArray(categoriesRes) ? categoriesRes : []);
       setLoading(false);
     } catch (err) {
       console.error(err);
@@ -59,7 +61,7 @@ export default function VendorDashboard() {
     const firstDayMonth = new Date(now.getFullYear(), now.getMonth(), 1);
     const firstDayYear = new Date(now.getFullYear(), 0, 1);
 
-    const paidOrders = orders.filter(o => o.isPaid);
+    const paidOrders = Array.isArray(orders) ? orders.filter(o => o.isPaid) : [];
     
     const daily = paidOrders
       .filter(o => new Date(o.paidAt) >= today)
@@ -80,9 +82,9 @@ export default function VendorDashboard() {
 
   const handleUpdateTracking = async (orderId) => {
     try {
-      const num = prompt("Enter International Tracking Number:");
+      const num = prompt(t('enter_tracking_number') || "Enter International Tracking Number:");
       if (!num) return;
-      const carrier = prompt("Enter Carrier (e.g., Kerry, DHL, FedEx):", "Kerry");
+      const carrier = prompt(t('enter_carrier') || "Enter Carrier (e.g., Kerry, DHL, FedEx):", "Kerry");
       
       const token = localStorage.getItem("vendorhub_token");
       const res = await fetch(`${import.meta.env.VITE_API_URL}/orders/${orderId}/vendor-status`, {
@@ -99,28 +101,64 @@ export default function VendorDashboard() {
       });
       
       if (res.ok) {
-        alert("Shipment status updated & Tracking sent to customer! 🌍");
+        alert(t('fulfillment_success') || "Shipment status updated & Tracking sent to customer! 🌍");
         fetchData();
       } else {
         throw new Error("Update failed");
       }
     } catch (err) {
-      alert("Fulfillment update failed.");
+      alert(t('fulfillment_failed') || "Fulfillment update failed.");
     }
   };
 
   // [Elite Phase G] Advanced Form State
   const [isAddingProduct, setIsAddingProduct] = useState(false);
+  const [categories, setCategories] = useState([]);
+  const [uploading, setUploading] = useState(false);
   const [newProduct, setNewProduct] = useState({
     name: '',
     price: 0,
     description: '',
+    category: '',
     attributes: [], // ["Color", "Size"]
-    variants: [] // [{ values: { Color: 'Red', Size: 'XL' }, price: 100, stock: 10 }]
+    variants: [], // [{ values: { Color: 'Red', Size: 'XL' }, price: 100, stock: 10 }]
+    images: []
   });
+
+  const handleImageUpload = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    setUploading(true);
+    const formData = new FormData();
+    formData.append('image', file);
+
+    try {
+      const token = localStorage.getItem("vendorhub_token");
+      const res = await fetch(`${import.meta.env.VITE_API_URL}/upload/product`, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${token}` },
+        body: formData
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setNewProduct(prev => ({ ...prev, images: [...prev.images, data.url] }));
+      } else {
+        alert(data.message || "Upload failed");
+      }
+    } catch (err) {
+      console.error("Image upload error:", err);
+      alert("Error uploading image");
+    } finally {
+      setUploading(false);
+    }
+  };
 
   const handleAddProductSubmit = async () => {
     try {
+      if (!newProduct.category) return alert("Please select a category");
+      if (newProduct.images.length === 0) return alert("Please upload at least one image");
+
       const token = localStorage.getItem("vendorhub_token");
       const res = await fetch(`${import.meta.env.VITE_API_URL}/products`, {
         method: 'POST',
@@ -130,20 +168,21 @@ export default function VendorDashboard() {
         },
         body: JSON.stringify({
             ...newProduct,
-            stock: newProduct.variants.length > 0 ? newProduct.variants.reduce((sum, v) => sum + v.stock, 0) : 10,
-            images: ['https://images.unsplash.com/photo-1523275335684-37898b6baf30?q=80&w=2599&auto=format&fit=crop']
+            stock: newProduct.variants.length > 0 ? newProduct.variants.reduce((sum, v) => sum + v.stock, 0) : 10
         })
       });
       
       if (res.ok) {
-        alert(t('add_success') || "Product added successfully! 🌍");
+        alert(t('add_success'));
         setIsAddingProduct(false);
+        setNewProduct({ name: '', price: 0, description: '', category: '', attributes: [], variants: [], images: [] });
         fetchData();
       } else {
-        throw new Error("Failed to add product");
+        const data = await res.json();
+        throw new Error(data.message || "Failed to add product");
       }
     } catch (err) {
-      alert(t('add_failed') || "Failed to add product.");
+      alert(err.message || t('add_failed'));
     }
   };
 
@@ -163,7 +202,7 @@ export default function VendorDashboard() {
       {/* Elite Sidebar */}
       <aside className={`sidebar ${isCollapsed ? 'collapsed' : ''}`}>
         <div className="sidebar-header">
-          {!isCollapsed && <span className="sidebar-logo">Seller Elite</span>}
+          {!isCollapsed && <span className="sidebar-logo">{t('seller_center').split(' ')[0]} Elite</span>}
           <button className="sidebar-toggle" onClick={() => setIsCollapsed(!isCollapsed)}>
             {isCollapsed ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
           </button>
@@ -199,10 +238,10 @@ export default function VendorDashboard() {
         <header style={{ marginBottom: '32px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div>
             <h1 style={{ fontSize: '2rem', fontWeight: 800 }}>{t('seller_center')}</h1>
-            <p style={{ color: 'var(--text-secondary)' }}>{t('seller_subtitle') || "Live Shop Intelligence & Global Fulfillment"}</p>
+            <p style={{ color: 'var(--text-secondary)' }}>{t('seller_subtitle')}</p>
           </div>
           <div className="verified-trust-badge" style={{ padding: '10px 20px', fontSize: '0.8rem', background: 'var(--teal)', color: 'white' }}>
-            <Activity size={16} /> {t('live_hub') || "Live Terminal Active"}
+            <Activity size={16} /> {t('live_hub')}
           </div>
         </header>
 
@@ -213,32 +252,32 @@ export default function VendorDashboard() {
                 <p className="card-title">{t('today_revenue')}</p>
                 <h2 className="card-value">{formatPrice(stats.daily)}</h2>
                 <div className="card-trend trend-up">
-                  <TrendingUp size={14} /> +12% from yesterday
+                  <TrendingUp size={14} /> +12.5% {language === 'th' ? 'เทียบกับเมื่อวาน' : 'vs yesterday'}
                 </div>
               </div>
               <div className="analytics-card">
                 <p className="card-title">{t('monthly_revenue')}</p>
                 <h2 className="card-value">{formatPrice(stats.monthly)}</h2>
                 <div className="card-trend trend-up">
-                  <TrendingUp size={14} /> Consistent peak sales
+                  <TrendingUp size={14} /> {t('analytics_peak')}
                 </div>
               </div>
               <div className="analytics-card">
                 <p className="card-title">{t('yearly_revenue')}</p>
                 <h2 className="card-value">{formatPrice(stats.yearly)}</h2>
                 <div className="card-trend trend-up">
-                  <TrendingUp size={14} /> 98% Customer Satisfaction
+                  <TrendingUp size={14} /> 98% {t('customer_satisfaction')}
                 </div>
               </div>
             </div>
 
-            <div className="card" style={{ padding: '30px' }}>
+            <div className="card" style={{ padding: '30px', border: 'none', boxShadow: 'var(--shadow-sm)' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '20px' }}>
                 <Activity size={20} color="var(--teal)" />
-                <h3 style={{ margin: 0 }}>{t('recent_activity') || "Recent Activity"}</h3>
+                <h3 style={{ margin: 0 }}>{t('recent_activity')}</h3>
               </div>
               <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
-                {t('system_synced') || "System synced with Global Logistics Network. No critical alerts."}
+                {t('system_synced')}
               </p>
             </div>
           </>
@@ -246,15 +285,15 @@ export default function VendorDashboard() {
 
         {activeTab === 'fulfillment' && (
           <div className="card" style={{ padding: '40px' }}>
-            <h3>{t('fulfillment')} Hub</h3>
+            <h3>{t('fulfillment_hub')}</h3>
             <div className="table-responsive" style={{ marginTop: '24px' }}>
               <table className="table">
                 <thead>
                   <tr>
-                    <th>{t('ref') || "Ref"}</th>
-                    <th>{t('recipient') || "Recipient"}</th>
-                    <th>{t('status') || "Status"}</th>
-                    <th>{t('action') || "Action"}</th>
+                    <th>{t('ref')}</th>
+                    <th>{t('recipient')}</th>
+                    <th>{t('status')}</th>
+                    <th>{t('action')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -264,15 +303,17 @@ export default function VendorDashboard() {
                       <td>{o.user?.username || 'Elite Client'}</td>
                       <td>
                         <span className={`badge ${o.isDelivered ? 'badge-success' : 'badge-light'}`}>
-                          {o.isDelivered ? (t('shipped') || "SHIPPED") : (t('awaiting') || "AWAITING")}
+                          {o.isDelivered ? t('shipped') : t('awaiting')}
                         </span>
                       </td>
                       <td>
                         <div style={{ display: 'flex', gap: '8px' }}>
-                          <button className="btn btn-sm btn-outline"><Printer size={14} /> {t('label') || "Label"}</button>
+                          <button className="btn btn-sm btn-outline" onClick={() => alert(`${t('print_label')}: ELITE-LOG-${o._id.slice(-8).toUpperCase()}`)}>
+                            <Printer size={14} /> {t('print_label')}
+                          </button>
                           {!o.isDelivered && (
                             <button className="btn btn-sm" style={{ background: 'var(--teal)', color: 'white' }} onClick={() => handleUpdateTracking(o._id)}>
-                              {t('fulfill') || "Fulfill"}
+                              {t('fulfill')}
                             </button>
                           )}
                         </div>
@@ -289,24 +330,55 @@ export default function VendorDashboard() {
           <div className="card" style={{ padding: '40px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '24px' }}>
               <h3>{t('my_collection')}</h3>
-              <button className="btn btn-primary btn-sm" onClick={() => setIsAddingProduct(true)}>{t('add_design') || "+ Add Design"}</button>
+              <button className="btn btn-primary btn-sm" onClick={() => setIsAddingProduct(true)}>{t('add_design')}</button>
             </div>
 
             {isAddingProduct && (
                 <div className="card" style={{ marginBottom: '32px', padding: '30px', background: '#f8fafc', border: '1px solid var(--teal)' }}>
-                    <h4 style={{ marginBottom: '20px' }}>Elite Product Creator (Variants Enabled)</h4>
+                    <h4 style={{ marginBottom: '20px' }}>Elite Product Creator</h4>
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', marginBottom: '16px' }}>
                         <div className="form-group">
-                            <label>Design Name</label>
+                            <label>{t('design_name') || 'Design Name'}</label>
                             <input type="text" className="form-control" value={newProduct.name} onChange={e => setNewProduct({...newProduct, name: e.target.value})} />
                         </div>
                         <div className="form-group">
-                            <label>Base Price ({language === 'th' ? '฿' : '$'})</label>
+                            <label>{t('base_price') || 'Base Price'}</label>
                             <input type="number" className="form-control" value={newProduct.price} onChange={e => setNewProduct({...newProduct, price: Number(e.target.value)})} />
                         </div>
                     </div>
+
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', marginBottom: '16px' }}>
+                        <div className="form-group">
+                            <label>{t('category') || 'Category'}</label>
+                            <select className="form-control" value={newProduct.category} onChange={e => setNewProduct({...newProduct, category: e.target.value})}>
+                                <option value="">Select Category</option>
+                                {categories.map(c => (
+                                    <option key={c._id} value={c._id}>{c.name}</option>
+                                ))}
+                            </select>
+                        </div>
+                        <div className="form-group">
+                            <label>{t('product_image') || 'Product Media'}</label>
+                            <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+                                <input type="file" onChange={handleImageUpload} disabled={uploading} style={{ fontSize: '0.8rem' }} />
+                                {uploading && <span className="animate-pulse" style={{ color: 'var(--teal)', fontSize: '0.8rem' }}>Uploading...</span>}
+                            </div>
+                        </div>
+                    </div>
+
+                    {newProduct.images.length > 0 && (
+                        <div style={{ display: 'flex', gap: '10px', marginBottom: '20px', overflowX: 'auto', padding: '10px 0' }}>
+                            {newProduct.images.map((img, idx) => (
+                                <div key={idx} style={{ position: 'relative', width: '80px', height: '80px', flexShrink: 0 }}>
+                                    <img src={img.startsWith('http') ? img : `${import.meta.env.VITE_API_URL.replace('/api', '')}${img}`} style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '8px' }} alt="Preview" />
+                                    <button onClick={() => setNewProduct(prev => ({...prev, images: prev.images.filter((_, i) => i !== idx)}))} style={{ position: 'absolute', top: '-5px', right: '-5px', background: 'red', color: 'white', border: 'none', borderRadius: '50%', width: '18px', height: '18px', fontSize: '12px', cursor: 'pointer' }}>×</button>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+
                     <div className="form-group" style={{ marginBottom: '20px' }}>
-                        <label>Description</label>
+                        <label>{t('product_desc') || 'Description'}</label>
                         <textarea className="form-control" value={newProduct.description} onChange={e => setNewProduct({...newProduct, description: e.target.value})} rows="3"></textarea>
                     </div>
 
@@ -314,9 +386,9 @@ export default function VendorDashboard() {
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
                             <h5 style={{ margin: 0 }}>Inventory Attributes</h5>
                             <button className="btn btn-sm btn-outline" onClick={() => {
-                                const attr = prompt("Enter attribute (e.g. Color, Size, Style):");
+                                const attr = prompt(t('enter_attribute_prompt') || "Enter attribute (e.g. Color, Size):");
                                 if (attr) setNewProduct({...newProduct, attributes: [...newProduct.attributes, attr]});
-                            }}>+ Add Attribute</button>
+                            }}>+ {t('add_attribute') || 'Add Attribute'}</button>
                         </div>
                         <div style={{ display: 'flex', gap: '10px' }}>
                             {newProduct.attributes.map(a => (
@@ -335,8 +407,8 @@ export default function VendorDashboard() {
                                 <thead>
                                     <tr>
                                         {newProduct.attributes.map(a => <th key={a}>{a}</th>)}
-                                        <th>Price</th>
-                                        <th>Stock</th>
+                                        <th>{t('price') || 'Price'}</th>
+                                        <th>{t('stock') || 'Stock'}</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -374,8 +446,8 @@ export default function VendorDashboard() {
                     )}
 
                     <div style={{ display: 'flex', gap: '12px' }}>
-                        <button className="btn btn-teal" onClick={handleAddProductSubmit} style={{ flex: 1 }}>Publish Design</button>
-                        <button className="btn btn-secondary" onClick={() => setIsAddingProduct(false)}>Cancel</button>
+                        <button className="btn btn-teal" onClick={handleAddProductSubmit} style={{ flex: 1 }}>{t('publish_design') || 'Publish Design'}</button>
+                        <button className="btn btn-secondary" onClick={() => setIsAddingProduct(false)}>{t('cancel') || 'Cancel'}</button>
                     </div>
                 </div>
             )}
@@ -385,7 +457,7 @@ export default function VendorDashboard() {
                   <img src={p.images?.[0] || 'https://via.placeholder.com/150'} alt={p.name} style={{ width: '100%', height: '150px', objectFit: 'cover', borderRadius: '8px', marginBottom: '12px' }} />
                   <p style={{ fontWeight: 700, margin: 0 }}>{p.name}</p>
                   <p style={{ color: 'var(--teal)', fontWeight: 800 }}>{formatPrice(p.price)}</p>
-                  <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Stock: {p.stock}</p>
+                  <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{t('stock')}: {p.stock}</p>
                 </div>
               ))}
             </div>

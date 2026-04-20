@@ -23,6 +23,7 @@ require('dotenv').config();
      - ตอนผู้ใช้กด "สั่งซื้อ" ควรศึกษาการทำ Transaction (Session) ของ MongoDB เผื่อในกรณีที่สร้าง Order สำเร็จ แต่ตัดของในคลัง (Stock) ไม่สำเร็จ ระบบจะต้อง Rollback เงินลูกค้ากลับ (สำคัญมาก)
 ===================================================================== */
 
+const path = require('path');
 const connectDB = require('./config/db');
 
 // สร้างแอป Express
@@ -35,6 +36,9 @@ connectDB();
 app.use(express.json({ limit: '5mb' }));
 app.use(express.urlencoded({ extended: true, limit: '5mb' }));
 app.use(cors());
+
+// Serve Static Files for Uploads
+app.use('/uploads', express.static(path.join(__dirname, 'public/uploads')));
 
 // Import Routes
 const userRoutes = require('./routes/userRoutes');

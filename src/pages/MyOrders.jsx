@@ -1,10 +1,12 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { useSettings } from "../context/SettingsContext";
 import Spinner from "../components/Spinner";
 
 export default function MyOrders() {
   const { user } = useAuth();
+  const { t, formatPrice, language } = useSettings();
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
@@ -38,25 +40,25 @@ export default function MyOrders() {
     fetchOrders();
   }, [user, navigate, API_URL]);
 
-  if (loading) return <Spinner text="กำลังโหลดประวัติการสั่งซื้อ..." />;
+  if (loading) return <Spinner text={t('loading')} />;
 
   return (
     <div className="page-container">
       <div className="page-header animate-fade-in">
         <div>
-          <h1 className="page-title">รายการสั่งซื้อของฉัน</h1>
-          <p className="page-subtitle">ติดตามสถานะการจัดส่งสินค้าแฟชั่นของคุณ</p>
+          <h1 className="page-title">{t('hub_orders')}</h1>
+          <p className="page-subtitle">{t('hub_orders_desc')}</p>
         </div>
-        <button className="btn btn-secondary" onClick={() => navigate("/")}>← กลับไปช้อปปิ้ง</button>
+        <button className="btn btn-secondary" onClick={() => navigate("/")}>← {t('back_to_home')}</button>
       </div>
 
       <div className="orders-container animate-fade-in">
         {orders.length === 0 ? (
           <div className="empty-state card">
             <span style={{ fontSize: '3rem' }}>🛍️</span>
-            <h3>คุณยังไม่มีรายการสั่งซื้อ</h3>
-            <p>เริ่มช้อปสินค้าแฟชั่นที่ถูกใจได้เลย</p>
-            <button className="btn btn-teal" onClick={() => navigate("/")}>ไปดูสินค้า</button>
+            <h3>{t('no_orders_yet') || "No orders yet"}</h3>
+            <p>{t('start_shopping_desc') || "Start exploring our collection today."}</p>
+            <button className="btn btn-teal" onClick={() => navigate("/")}>{t('discover_designs')}</button>
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
@@ -64,18 +66,18 @@ export default function MyOrders() {
               <div key={order._id} className="card order-card hover-lift">
                 <div className="order-card-header" style={{ display: 'flex', justifyContent: 'space-between', paddingBottom: '16px', borderBottom: '1px solid var(--border-light)' }}>
                   <div>
-                    <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>หมายเลขคำสั่งซื้อ: </span>
+                    <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>{t('ref')}: </span>
                     <span style={{ fontWeight: 600 }}>#{order._id.slice(-8).toUpperCase()}</span>
                     <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                      สั่งซื้อเมื่อ: {new Date(order.createdAt).toLocaleDateString('th-TH')}
+                      {t('date') || 'Date'}: {new Date(order.createdAt).toLocaleDateString(language === 'th' ? 'th-TH' : 'en-US')}
                     </div>
                   </div>
                   <div style={{ textAlign: 'right' }}>
                     <span className="status-badge" style={{ backgroundColor: order.isDelivered ? '#dcfce7' : '#fef9c3', color: order.isDelivered ? '#166534' : '#854d0e' }}>
-                      {order.isDelivered ? "ส่งสำเร็จ" : "กำลังดำเนินการ"}
+                      {order.isDelivered ? t('shipped') : t('awaiting')}
                     </span>
                     <div style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--teal)', marginTop: '4px' }}>
-                      ฿{order.totalPrice?.toLocaleString()}
+                      {formatPrice(order.totalPrice)}
                     </div>
                   </div>
                 </div>
@@ -84,7 +86,7 @@ export default function MyOrders() {
                   {order.orderItems.map((item, idx) => (
                     <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
                       <span>{item.name} x{item.quantity}</span>
-                      <span style={{ fontWeight: 500 }}>฿{(item.price * item.quantity).toLocaleString()}</span>
+                      <span style={{ fontWeight: 500 }}>{formatPrice(item.price * item.quantity)}</span>
                     </div>
                   ))}
                 </div>
@@ -93,7 +95,7 @@ export default function MyOrders() {
                   <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
                     <span>📍</span>
                     <span style={{ color: 'var(--text-secondary)' }}>
-                      จัดส่งไปที่: {order.shippingAddress.address}, {order.shippingAddress.city} {order.shippingAddress.postalCode}
+                      {t('recipient')}: {order.shippingAddress.address}, {order.shippingAddress.city} {order.shippingAddress.postalCode}
                     </span>
                   </div>
                   <div style={{ display: 'flex', gap: '10px' }}>
@@ -101,13 +103,13 @@ export default function MyOrders() {
                       className="btn btn-sm btn-secondary" 
                       onClick={() => navigate(`/track/${order._id}`)}
                     >
-                      🚚 ติดตามสถานะ
+                      🚚 {t('track')}
                     </button>
                     <button 
                       className="btn btn-sm btn-danger" 
                       style={{ border: '1px solid #fee2e2' }}
                       onClick={async () => {
-                        const reason = window.prompt("ระบุเหตุผลในการร้องเรียน (เช่น สินค้าไม่ตรงปก, ชำรุด):");
+                        const reason = window.prompt(t('dispute_reason_prompt') || "Enter reason for dispute:");
                         if (!reason) return;
                         
                         try {
@@ -120,21 +122,21 @@ export default function MyOrders() {
                             body: JSON.stringify({
                               orderId: order._id,
                               reason,
-                              initialMessage: `ลูกค้าเปิดข้อพิพาท: ${reason}`
+                              initialMessage: `Elite Dispute Opened: ${reason}`
                             })
                           });
                           const newDispute = await res.json();
                           if (res.ok) {
                             navigate(`/support/dispute/${newDispute._id}`);
                           } else {
-                            alert(newDispute.message || "เกิดข้อผิดพลาด");
+                            alert(newDispute.message || "Error opening dispute");
                           }
                         } catch (err) {
                           console.error(err);
                         }
                       }}
                     >
-                      🆘 ต้องการความช่วยเหลือ?
+                      🆘 {t('hub_support').split(' ')[1]}
                     </button>
                   </div>
                 </div>

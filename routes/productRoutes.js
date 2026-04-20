@@ -77,7 +77,7 @@ router.patch('/:id', async (req, res) => {
 });
 
 // POST /:id/reviews (Add a review)
-const { protect } = require('../middleware/authMiddleware');
+const { protect, authorize } = require('../middleware/authMiddleware');
 router.post('/:id/reviews', protect, async (req, res) => {
     try {
         const { rating, comment } = req.body;
@@ -115,18 +115,40 @@ router.post('/:id/reviews', protect, async (req, res) => {
     }
 });
 
-// DELETE /:id (Delete a product)
-// TODO (พลช - Backend): เพิ่ม Auth Middleware ตรวจสอบว่าต้องเป็น Admin หรือ Vendor เจ้าของร้านถึงจะลบได้
-router.delete('/:id', async (req, res) => {
+// GET /vendor: ดึงข้อมูลสินค้าเฉพาะของ Vendor ที่ล็อกอินอยู่
+router.get('/vendor', protect, authorize('vendor'), async (req, res) => {
     try {
-        const product = await Product.findByIdAndDelete(req.params.id);
-        if (!product) {
-            return res.status(404).json({ message: 'Product not found' });
-        }
-        res.json({ message: 'Product deleted successfully' });
+        const products = await Product.find({ vendor: req.user.id })
+            .populate('category', 'name')
+            .sort({ createdAt: -1 });
+        res.json(products);
     } catch (error) {
         res.status(500).json({ message: error.message });
     }
 });
 
-module.exports = router; // ส่งออก Router เพื่อไปใช้งานใน server.js
+// POST /: สร้างสินค้าใหม่ (เฉพาะ Vendor)
+router.post('/', protect, authorize('vendor'), async (req, res) => {
+    try {
+        const { name, description, price, stock, category, images, attributes, variants } = req.body;
+        
+        const product = new Product({
+            name,
+            description,
+            price,
+            stock,
+            category,
+            images,
+            attributes,
+            variants,
+            vendor: req.user.id // ผูกกับคนสร้างที่ล็อกอินอยู่
+        });
+
+        const createdProduct = await product.save();
+        res.status(201).json(createdProduct);
+    } catch (error) {
+        res.status(400).json({ message: error.message });
+    }
+});
+
+module.exports = router;

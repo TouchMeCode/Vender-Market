@@ -25,15 +25,11 @@ router.post('/register', async (req, res) => {
             return res.status(400).json({ message: 'อีเมลนี้ถูกใช้งานไปแล้ว' });
         }
 
-        // เข้ารหัสรหัสผ่าน
-        const salt = await bcrypt.genSalt(10);
-        const hashedPassword = await bcrypt.hash(password, salt);
-
-        // สร้าง User ใหม่
+        // สร้าง User ใหม่ (ให้ Model จัดการ Hash เอง)
         const user = await User.create({
             username,
             email,
-            password: hashedPassword,
+            password,
             role: role || 'customer',
         });
 

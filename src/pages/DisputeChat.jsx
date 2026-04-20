@@ -58,28 +58,65 @@ export default function DisputeChat() {
         });
     };
 
-    const handleSendMessage = () => {
+    const handleSendMessage = async () => {
         if (!text.trim()) return;
-        fetch(`${import.meta.env.VITE_API_URL}/disputes/${id}/messages`, {
+        try {
+            const token = localStorage.getItem('vendorhub_token');
+            const res = await fetch(`${import.meta.env.VITE_API_URL}/disputes/${id}/messages`, {
+                method: 'POST',
+                headers: { 
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}` 
+                },
+                body: JSON.stringify({ text })
+            });
+            if (res.ok) {
+                setText("");
+                // Real-time update will happen via Pusher
+            }
+        } catch (err) {
+            console.error("Failed to send message", err);
+        }
+    };
+
+    const handleEscalate = async () => {
+        if (!window.confirm(t('confirm_escalate') || "Are you sure you want to escalate this to an Admin?")) return;
+        try {
+            const token = localStorage.getItem('vendorhub_token');
+            const res = await fetch(`${import.meta.env.VITE_API_URL}/disputes/${id}/status`, {
+                method: 'PATCH',
+                headers: { 
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}` 
+                },
+                body: JSON.stringify({ status: 'admin_review' })
+            });
+            if (res.ok) {
+                alert(t('escalated_success') || "Case escalated to Elite Mediation Bureau.");
+                fetchDispute();
+            }
+        } catch (err) {
+            console.error("Escalation failed", err);
+        }
+    };
+
+    const handleResolve = () => {
+        const outcome = prompt(t('enter_outcome_prompt') || "Enter resolution outcome (e.g. Full Refund, Item Re-sent):");
+        if (!outcome) return;
+        const notes = prompt(t('enter_notes_prompt') || "Enter administrative notes for both parties:");
+        
+        const token = localStorage.getItem('vendorhub_token');
+        fetch(`${import.meta.env.VITE_API_URL}/disputes/${id}/resolve`, {
             method: 'POST',
             headers: { 
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${localStorage.getItem('vendorhub_token')}` 
+                'Authorization': `Bearer ${token}` 
             },
-            body: JSON.stringify({ text })
-        });
-        setText("");
-    };
-
-    const handleEscalate = () => {
-        if (!window.confirm("Escalate to Elite Admin? An official mediator will join this chat within 24h.")) return;
-        fetch(`${import.meta.env.VITE_API_URL}/disputes/${id}/status`, {
-            method: 'PATCH',
-            headers: { 
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${localStorage.getItem('vendorhub_token')}` 
-            },
-            body: JSON.stringify({ status: 'admin_review' })
+            body: JSON.stringify({ outcome, notes })
+        })
+        .then(res => {
+            if (res.ok) fetchDispute();
+            else alert(t('resolve_failed') || "Failed to resolve case.");
         });
     };
 
@@ -95,9 +132,9 @@ export default function DisputeChat() {
                             <ArrowLeft size={20} />
                         </button>
                         <div>
-                            <h2 style={{ fontSize: '1.1rem', fontWeight: 800, margin: 0 }}>Case: {dispute.reason}</h2>
+                            <h2 style={{ fontSize: '1.1rem', fontWeight: 800, margin: 0 }}>{t('case_ref') || 'Case'}: {dispute.reason}</h2>
                             <p style={{ fontSize: '0.75rem', color: '#64748b', margin: 0 }}>
-                                Order #{dispute.order?._id.slice(-8).toUpperCase()} | {formatPrice(dispute.order?.totalPrice)}
+                                {t('order_ref') || 'Order'} #{dispute.order?._id.slice(-8).toUpperCase()} | {formatPrice(dispute.order?.totalPrice)}
                             </p>
                         </div>
                     </div>
@@ -108,8 +145,8 @@ export default function DisputeChat() {
                             </button>
                         )}
                         {user?.role === 'admin' && dispute.status === 'admin_review' && (
-                            <button className="btn btn-sm btn-teal">
-                                <Gavel size={14} /> Resolve Case
+                            <button className="btn btn-sm btn-teal" onClick={handleResolve}>
+                                <Gavel size={14} /> {t('resolve_case') || 'Resolve Case'}
                             </button>
                         )}
                     </div>
@@ -120,7 +157,7 @@ export default function DisputeChat() {
                     <div style={{ textAlign: 'center', padding: '20px', background: '#fefce8', borderRadius: '12px', border: '1px solid #fef08a', marginBottom: '10px' }}>
                         <AlertCircle size={20} style={{ margin: '0 auto 8px', color: '#854d0e' }} />
                         <p style={{ fontSize: '0.85rem', color: '#854d0e', margin: 0, fontWeight: 600 }}>
-                            This is a secure marketplace mediation channel. Keep all evidence and screenshots here.
+                            {t('mediation_notice') || 'This is a secure marketplace mediation channel. Keep all evidence and screenshots here.'}
                         </p>
                     </div>
 
@@ -144,7 +181,7 @@ export default function DisputeChat() {
                                     fontSize: '0.95rem',
                                     boxShadow: '0 2px 4px rgba(0,0,0,0.02)'
                                 }}>
-                                    {isAdmin && <div style={{ fontSize: '0.7rem', fontWeight: 900, marginBottom: '4px', color: 'var(--teal)' }}>ELITE ADMIN MEDIATOR</div>}
+                                    {isAdmin && <div style={{ fontSize: '0.7rem', fontWeight: 900, marginBottom: '4px', color: 'var(--teal)' }}>{t('admin_mediator') || 'ELITE ADMIN MEDIATOR'}</div>}
                                     {msg.text}
                                 </div>
                                 <span style={{ fontSize: '0.7rem', color: '#94a3b8', marginTop: '4px' }}>
@@ -160,7 +197,7 @@ export default function DisputeChat() {
                     <div style={{ display: 'flex', gap: '12px' }}>
                         <input 
                             type="text" 
-                            placeholder="Type a message to resolve this issue..." 
+                            placeholder={t('type_message_placeholder') || "Type a message to resolve this issue..."} 
                             value={text} 
                             onChange={(e) => setText(e.target.value)}
                             onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()}

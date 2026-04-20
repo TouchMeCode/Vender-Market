@@ -123,7 +123,9 @@ export default function ProductsSearch() {
           >
             <div className="product-image-wrapper">
               <img 
-                src={product.images?.[0] || 'https://via.placeholder.com/300'} 
+                src={product.images?.[0]?.startsWith('http') 
+                    ? product.images[0] 
+                    : `${import.meta.env.VITE_API_URL.replace('/api', '')}${product.images?.[0] || '/uploads/placeholder.png'}`} 
                 alt={product.name} 
                 className="product-image" 
               />

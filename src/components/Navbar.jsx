@@ -36,7 +36,7 @@ export default function Navbar() {
             <Link to="/admin" className="nav-link" style={{ fontWeight: 600 }}>{t('admin_hub')}</Link>
           )}
           {user?.role === "customer" && (
-            <Link to="/my-orders" className="nav-link" style={{ fontWeight: 600 }}>📦 {t('my_orders')}</Link>
+            <Link to="/my-orders" className="nav-link" style={{ fontWeight: 600 }}>📦 {t('hub_orders').split(' ')[1] || 'Orders'}</Link>
           )}
         </div>
 
@@ -55,7 +55,7 @@ export default function Navbar() {
               zIndex: 100, textAlign: 'left'
             }}>
                {/* Language Section */}
-               <h4 style={{ margin: '0 0 12px 0', fontSize: '0.85rem', color: '#64748b' }}>{t('language_region') || 'Language / ภาษา / 语言'}</h4>
+               <h4 style={{ margin: '0 0 12px 0', fontSize: '0.85rem', color: '#64748b' }}>{t('language_region')}</h4>
                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '20px' }}>
                  {LANGUAGES.slice(0, 6).map((lang) => (
                     <label key={lang.code} style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '4px 0', cursor: 'pointer' }}>
@@ -72,31 +72,31 @@ export default function Navbar() {
                </div>
 
                {/* Currency Section */}
-               <h4 style={{ margin: '0 0 12px 0', fontSize: '0.85rem', color: '#64748b' }}>{t('currency_settings') || 'Currency'}</h4>
+               <h4 style={{ margin: '0 0 12px 0', fontSize: '0.85rem', color: '#64748b' }}>{t('currency_settings')}</h4>
                <select 
                  value={currency} 
                  onChange={(e) => setCurrency(e.target.value)}
                  style={{ width: '100%', padding: '8px', borderRadius: '8px', border: '1px solid #e2e8f0', fontSize: '0.85rem', outline: 'none', marginBottom: '15px' }}
                >
                  {CURRENCIES.map(curr => (
-                   <option key={curr.code} value={curr.code}>{curr.code} - {curr.symbol}</option>
+                    <option key={curr.code} value={curr.code}>{curr.code} - {curr.symbol}</option>
                  ))}
                </select>
 
                <hr style={{ margin: '15px 0', border: 'none', borderTop: '1px solid #e2e8f0' }} />
                <Link to="/settings" style={{ display: 'block', textAlign: 'center', fontSize: '0.8rem', color: 'var(--teal)', textDecoration: 'none', fontWeight: 800 }}>
-                 {t('manage_preferences') || 'Manage Account Preferences'}
+                 {t('manage_preferences')}
                </Link>
             </div>
           </div>
 
           {/* Search Placeholder */}
-          <button className="nav-action-icon" style={{ border: 'none', background: 'none' }}>
+          <button className="nav-action-icon" style={{ border: 'none', background: 'none' }} onClick={() => navigate('/products')}>
             <Search size={20} />
           </button>
 
           {/* Cart Hub */}
-          <button className="nav-cart-btn" onClick={() => navigate("/checkout")} style={{ position: 'relative' }}>
+          <button className="nav-cart-btn" onClick={() => navigate("/cart")} style={{ position: 'relative' }}>
             <ShoppingCart size={22} />
             {count > 0 && (
               <span className="cart-badge" style={{ 
@@ -117,13 +117,17 @@ export default function Navbar() {
                 <span style={{ fontSize: '0.85rem', fontWeight: 700 }}>{user.username}</span>
                 <span style={{ fontSize: '0.65rem', color: 'var(--teal)', textTransform: 'uppercase', fontWeight: 800 }}>{user.role}</span>
               </div>
-              <button onClick={handleLogout} style={{ border: 'none', background: 'none', color: '#ef4444' }}>
+              <button 
+                onClick={handleLogout} 
+                style={{ border: 'none', background: 'none', color: '#ef4444', display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}
+                title={t('logout')}
+              >
                 <LogOut size={20} />
               </button>
             </div>
           ) : (
             <button className="btn btn-primary btn-sm" onClick={() => navigate("/login")} style={{ padding: '8px 20px' }}>
-              {t('checkout')}
+              {t('login') || 'Login'}
             </button>
           )}
           

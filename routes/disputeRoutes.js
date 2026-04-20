@@ -130,4 +130,40 @@ router.patch('/:id/status', protect, async (req, res) => {
     }
 });
 
+// 6. ตัดสินผล/ปิดเคส (เฉพาะ Admin)
+router.post('/:id/resolve', protect, authorize('admin'), async (req, res) => {
+    try {
+        const { outcome, notes } = req.body;
+        const dispute = await Dispute.findById(req.params.id);
+        if (!dispute) return res.status(404).json({ message: "Not found" });
+
+        dispute.status = 'resolved';
+        dispute.resolution = {
+            decidedBy: req.user.id,
+            decidedAt: Date.now(),
+            outcome,
+            notes
+        };
+
+        // ส่งข้อความระบบแจ้งการตัดสิน
+        dispute.messages.push({
+            sender: req.user.id,
+            senderName: 'ELITE SYSTEM ARCHITECT',
+            role: 'admin',
+            text: `⚖️ CASE RESOLVED: ${outcome}. Note: ${notes}`
+        });
+
+        await dispute.save();
+
+        if (req.triggerEvent) {
+            req.triggerEvent('disputes', 'dispute_update', { type: 'resolved', id: dispute._id });
+            req.triggerEvent(`dispute-${dispute._id}`, 'status_change', { id: dispute._id, status: 'resolved' });
+        }
+
+        res.json(dispute);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+});
+
 module.exports = router;

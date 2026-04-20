@@ -36,8 +36,8 @@ export default function Settings() {
               <Package size={28} />
             </div>
             <div style={{ flex: 1 }}>
-              <h3 style={{ fontSize: '1.1rem', fontWeight: 800, margin: '0 0 6px 0', color: 'var(--text)' }}>{t('hub_orders') || 'Your Orders & Shipping'}</h3>
-              <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>{t('hub_orders_desc') || 'Track packages, handle returns, or buy things again.'}</p>
+              <h3 style={{ fontSize: '1.1rem', fontWeight: 800, margin: '0 0 6px 0', color: 'var(--text)' }}>{t('hub_orders')}</h3>
+              <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>{t('hub_orders_desc')}</p>
             </div>
             <ChevronRight style={{ color: '#cbd5e1', alignSelf: 'center' }} />
           </div>
@@ -48,8 +48,8 @@ export default function Settings() {
               <ShieldAlert size={28} />
             </div>
             <div style={{ flex: 1 }}>
-              <h3 style={{ fontSize: '1.1rem', fontWeight: 800, margin: '0 0 6px 0', color: 'var(--text)' }}>{t('hub_support') || 'Contact Elite Support'}</h3>
-              <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>{t('hub_support_desc') || 'Resolve order disputes or contact platform admins.'}</p>
+              <h3 style={{ fontSize: '1.1rem', fontWeight: 800, margin: '0 0 6px 0', color: 'var(--text)' }}>{t('hub_support')}</h3>
+              <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>{t('hub_support_desc')}</p>
             </div>
             <ChevronRight style={{ color: '#cbd5e1', alignSelf: 'center' }} />
           </div>
@@ -60,8 +60,8 @@ export default function Settings() {
               <Wallet size={28} />
             </div>
             <div style={{ flex: 1 }}>
-              <h3 style={{ fontSize: '1.1rem', fontWeight: 800, margin: '0 0 6px 0', color: 'var(--text)' }}>{t('hub_discounts') || 'Elite Global Wallet'}</h3>
-              <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>{t('hub_discounts_desc') || 'Manage promo codes, store credit, and Elite points.'}</p>
+              <h3 style={{ fontSize: '1.1rem', fontWeight: 800, margin: '0 0 6px 0', color: 'var(--text)' }}>{t('hub_discounts')}</h3>
+              <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>{t('hub_discounts_desc')}</p>
             </div>
             <ChevronRight style={{ color: '#cbd5e1', alignSelf: 'center' }} />
           </div>
@@ -73,11 +73,9 @@ export default function Settings() {
                 <ShieldCheck size={28} />
               </div>
               <div style={{ flex: 1 }}>
-                <h3 style={{ fontSize: '1.1rem', fontWeight: 800, margin: '0 0 6px 0', color: 'var(--text)' }}>{t('hub_kyc') || 'Identity Verification (KYC)'}</h3>
+                <h3 style={{ fontSize: '1.1rem', fontWeight: 800, margin: '0 0 6px 0', color: 'var(--text)' }}>{t('hub_kyc')}</h3>
                 <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
-                  {user.isVerified 
-                     ? (t('verified') || "You are an Elite Verified Merchant.") 
-                     : (t('unverified') || "Unverified. Submit documents for Elite status.")}
+                  {user.isVerified ? t('verified') : t('unverified')}
                 </p>
               </div>
               <ChevronRight style={{ color: '#cbd5e1', alignSelf: 'center' }} />
@@ -90,8 +88,8 @@ export default function Settings() {
               <Globe size={28} />
             </div>
             <div style={{ flex: 1 }}>
-              <h3 style={{ fontSize: '1.1rem', fontWeight: 800, margin: '0 0 6px 0', color: 'var(--text)' }}>{t('hub_language') || 'Language & Region'}</h3>
-              <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>{t('hub_lang_desc') || `Current: ${language.toUpperCase()}. Click to manage or hover globe above.`}</p>
+              <h3 style={{ fontSize: '1.1rem', fontWeight: 800, margin: '0 0 6px 0', color: 'var(--text)' }}>{t('hub_language')}</h3>
+              <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>{t('hub_lang_desc')}</p>
             </div>
             <ChevronRight style={{ color: '#cbd5e1', alignSelf: 'center' }} />
           </div>
@@ -102,8 +100,8 @@ export default function Settings() {
               <Lock size={28} />
             </div>
             <div style={{ flex: 1 }}>
-              <h3 style={{ fontSize: '1.1rem', fontWeight: 800, margin: '0 0 6px 0', color: 'var(--text)' }}>{t('hub_security') || 'Security & Profile'}</h3>
-              <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>{t('hub_security_desc') || 'Change password, manage addresses and emails.'}</p>
+              <h3 style={{ fontSize: '1.1rem', fontWeight: 800, margin: '0 0 6px 0', color: 'var(--text)' }}>{t('hub_security')}</h3>
+              <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>{t('hub_security_desc')}</p>
             </div>
             <ChevronRight style={{ color: '#cbd5e1', alignSelf: 'center' }} />
           </div>

@@ -79,9 +79,9 @@ export default function ProductDetails() {
       {!loading && !product && (
         <div className="empty-state animate-fade-in">
           <span className="empty-icon">😢</span>
-          <h3>{language === 'th' ? 'ไม่พบสินค้า' : 'Product Not Found'}</h3>
-          <p>{language === 'th' ? 'ไม่มีสินค้าที่คุณต้องการ หรือถูกลบออกไปแล้ว' : 'The product you are looking for does not exist or has been removed.'}</p>
-          <button className="btn btn-teal" onClick={() => navigate('/')}>{t('discover_more') || 'Return to Shop'}</button>
+          <h3>{t('product_not_found')}</h3>
+          <p>{t('product_not_found_desc')}</p>
+          <button className="btn btn-teal" onClick={() => navigate('/')}>{t('discover_designs')}</button>
         </div>
       )}
 
@@ -90,7 +90,9 @@ export default function ProductDetails() {
           <div className="card animate-fade-in" style={{ padding: '32px', display: 'flex', gap: '40px', flexWrap: 'wrap', marginBottom: '32px' }}>
             <div style={{ flex: '1 1 400px' }}>
               <img 
-                src={product.images?.[0] || 'https://via.placeholder.com/300'} 
+                src={product.images?.[0]?.startsWith('http') 
+                    ? product.images[0] 
+                    : `${import.meta.env.VITE_API_URL.replace('/api', '')}${product.images?.[0] || '/uploads/placeholder.png'}`} 
                 alt={product.name} 
                 className="product-image-main"
                 style={{ width: '100%', borderRadius: 'var(--radius-lg)', objectFit: 'cover', height: '400px', boxShadow: '0 10px 20px rgba(0,0,0,0.1)' }} 
@@ -105,7 +107,7 @@ export default function ProductDetails() {
                 <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                     <span style={{ color: '#fbbf24', fontSize: '1.2rem' }}>★</span>
                     <span style={{ fontWeight: 600 }}>{product.avgRating?.toFixed(1) || "5.0"}</span>
-                    <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>({product.numReviews || 12} {t('reviews') || 'reviews'})</span>
+                    <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>{t('reviews_count').replace('{{count}}', product.numReviews || 12)}</span>
                 </div>
               </div>
               <h1 style={{ fontSize: '2.4rem', fontWeight: '800', marginBottom: '8px', letterSpacing: '-0.02em' }}>{product.name}</h1>
@@ -147,15 +149,15 @@ export default function ProductDetails() {
               </p>
               
               <div style={{ background: 'var(--bg-hero)', padding: '16px', borderRadius: 'var(--radius-sm)', marginBottom: '24px', border: '1px solid var(--border-light)' }}>
-                <p style={{ margin: 0, fontWeight: '700', fontSize: '0.75rem', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Seller Information</p>
+                <p style={{ margin: 0, fontWeight: '700', fontSize: '0.75rem', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{t('seller_info')}</p>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginTop: '8px' }}>
                   <div style={{ width: '32px', height: '32px', borderRadius: '50%', background: 'var(--teal)', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '0.8rem' }}>
                     {product.vendor?.username ? product.vendor.username.charAt(0).toUpperCase() : 'V'}
                   </div>
                   <div className="sold-by-brand">
-                    <span>{language === 'th' ? 'จำหน่ายโดย' : 'Sold by'}</span>
+                    <span>{t('sold_by')}</span>
                     <span className="brand-link" style={{ fontSize: '1rem' }}>{product.vendor?.username || 'Elite Partner'}</span>
-                    <span style={{ color: 'var(--success)', fontSize: '0.9rem' }}>✔ Verified</span>
+                    <span style={{ color: 'var(--success)', fontSize: '0.9rem' }}>✔ {t('verified')}</span>
                   </div>
                 </div>
               </div>
@@ -164,8 +166,8 @@ export default function ProductDetails() {
                 <p style={{ color: (currentVariant ? currentVariant.stock : product.stock) > 0 ? 'var(--success)' : 'var(--danger)', marginBottom: '16px', fontWeight: '600', display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <span style={{ width: '10px', height: '10px', borderRadius: '50%', background: (currentVariant ? currentVariant.stock : product.stock) > 0 ? 'var(--success)' : 'var(--danger)', display: 'inline-block' }}></span>
                   {(currentVariant ? currentVariant.stock : product.stock) > 0 
-                    ? `${currentVariant ? currentVariant.stock : product.stock} units currently available` 
-                    : 'Out of stock'}
+                    ? `${currentVariant ? currentVariant.stock : product.stock} ${t('units_available')}` 
+                    : t('out_of_stock')}
                 </p>
 
                 <div style={{ display: 'flex', gap: '16px' }}>
@@ -175,10 +177,10 @@ export default function ProductDetails() {
                     disabled={(currentVariant ? currentVariant.stock : product.stock) === 0}
                     style={{ flex: 2, height: '60px', fontWeight: 800 }}
                   >
-                    {(currentVariant ? currentVariant.stock : product.stock) > 0 ? `🛒 ${t('add_to_cart') || 'Add to Cart'}` : 'Out of Stock'}
+                    {(currentVariant ? currentVariant.stock : product.stock) > 0 ? `🛒 ${t('add_to_cart')}` : t('out_of_stock')}
                   </button>
                   <button className="btn btn-secondary btn-lg" onClick={() => navigate(-1)} style={{ flex: 1 }}>
-                    {language === 'th' ? 'กลับ' : 'Back'}
+                    {t('back_to_home').split(' ')[0]}
                   </button>
                 </div>
               </div>
@@ -187,23 +189,23 @@ export default function ProductDetails() {
 
           {/* Logistics Estimates */}
           <div className="card animate-fade-in" style={{ padding: '24px', marginBottom: '32px', background: '#f8fafc' }}>
-            <h4 style={{ marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>🌍 Global Logistics Estimator</h4>
+            <h4 style={{ marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>🌍 {t('logistics_estimator')}</h4>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem', marginBottom: '8px' }}>
-              <span>Destination: Thailand 🇹🇭</span>
+              <span>{t('destination')}: Thailand 🇹🇭</span>
               <span style={{ fontWeight: 700 }}>{formatPrice(50)}</span>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem' }}>
-              <span>Estimated VAT/Tax:</span>
+              <span>{t('tax_estimate')}:</span>
               <span style={{ fontWeight: 700 }}>{formatPrice(product.price * 0.07)}</span>
             </div>
           </div>
 
           {/* Reviews Section */}
           <div className="card animate-fade-in" style={{ padding: '32px' }}>
-            <h2 style={{ marginBottom: '24px' }}>{t('reviews') || 'Customer Reviews'}</h2>
+            <h2 style={{ marginBottom: '24px' }}>{t('reviews')}</h2>
             {/* Reviews visualization omitted for brevity, but functional */}
             <div style={{ padding: '20px', background: '#f1f5f9', borderRadius: '12px', textAlign: 'center' }}>
-               <p style={{ color: 'var(--text-secondary)', margin: 0 }}>98% Recommendation rate for this elite item.</p>
+               <p style={{ color: 'var(--text-secondary)', margin: 0 }}>{t('recommendation_rate').replace('{{rate}}', 98)}</p>
             </div>
           </div>
         </>

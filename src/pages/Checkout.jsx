@@ -108,7 +108,7 @@ export default function Checkout() {
                 {step > s ? <CheckCircle size={16} /> : s}
               </div>
               <span style={{ fontWeight: step === s ? 800 : 500, color: step >= s ? '#1e293b' : '#94a3b8' }}>
-                {s === 1 ? 'Logistics' : s === 2 ? 'Settlement' : 'Success'}
+                {s === 1 ? t('logistics_step') : s === 2 ? t('settlement_step') : t('success_step')}
               </span>
               {s < 3 && <ChevronRight size={16} color="#cbd5e1" />}
             </div>
@@ -120,19 +120,19 @@ export default function Checkout() {
           {step === 1 && (
             <div className="card" style={{ padding: '40px', border: 'none', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.1)' }}>
               <h2 style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '32px', fontSize: '1.8rem' }}>
-                <Truck color="var(--teal)" /> {t('fulfillment')} Details
+                <Truck color="var(--teal)" /> {t('fulfillment_details')}
               </h2>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
                 <div className="form-group">
-                   <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#64748b', marginBottom: '8px', display: 'block' }}>International Shipping Address</label>
-                   <input type="text" placeholder="Street Address" className="elite-select" style={{ appearance: 'none' }} value={address.street} onChange={e => setAddress({...address, street: e.target.value})} />
+                   <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#64748b', marginBottom: '8px', display: 'block' }}>{t('shipping_address')}</label>
+                   <input type="text" placeholder={t('street_address')} className="elite-select" style={{ appearance: 'none' }} value={address.street} onChange={e => setAddress({...address, street: e.target.value})} />
                 </div>
                 <div style={{ display: 'flex', gap: '20px' }}>
-                  <input type="text" placeholder="City" className="elite-select" style={{ appearance: 'none' }} value={address.city} onChange={e => setAddress({...address, city: e.target.value})} />
-                  <input type="text" placeholder="Postal Code" className="elite-select" style={{ appearance: 'none' }} value={address.postalCode} onChange={e => setAddress({...address, postalCode: e.target.value})} />
+                  <input type="text" placeholder={t('city')} className="elite-select" style={{ appearance: 'none' }} value={address.city} onChange={e => setAddress({...address, city: e.target.value})} />
+                  <input type="text" placeholder={t('postal_code')} className="elite-select" style={{ appearance: 'none' }} value={address.postalCode} onChange={e => setAddress({...address, postalCode: e.target.value})} />
                 </div>
                 <div className="form-group">
-                  <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#64748b', marginBottom: '8px', display: 'block' }}>Destination Country</label>
+                  <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#64748b', marginBottom: '8px', display: 'block' }}>{t('country')}</label>
                   <select className="elite-select" value={address.country} onChange={e => setAddress({...address, country: e.target.value})}>
                     <option value="Thailand">Thailand 🇹🇭</option>
                     <option value="USA">United States 🇺🇸</option>
@@ -148,20 +148,20 @@ export default function Checkout() {
                   <input type="checkbox" checked={taxInfo.requested} onChange={e => setTaxInfo({...taxInfo, requested: e.target.checked})} style={{ width: '20px', height: '20px' }} />
                   <div>
                     <strong style={{ display: 'flex', alignItems: 'center', gap: '8px' }}><Receipt size={18} color="var(--teal)" /> {t('tax_invoice')}</strong>
-                    <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', margin: '4px 0 0' }}>Request mandatory tax documentation for this order.</p>
+                    <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', margin: '4px 0 0' }}>{t('tax_invoice_desc')}</p>
                   </div>
                 </label>
 
                 {taxInfo.requested && (
                   <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '16px', padding: '24px', background: '#f8fafc', borderRadius: '16px', border: '1px solid #e2e8f0' }}>
-                    <input type="text" placeholder="Legal Entity / Full Name" className="elite-select" style={{ appearance: 'none', background: 'white' }} value={taxInfo.name} onChange={e => setTaxInfo({...taxInfo, name: e.target.value})} />
-                    <input type="text" placeholder="Tax Registration ID" className="elite-select" style={{ appearance: 'none', background: 'white' }} value={taxInfo.taxId} onChange={e => setTaxInfo({...taxInfo, taxId: e.target.value})} />
-                    <textarea placeholder="Registered Fiscal Address" className="elite-select" style={{ appearance: 'none', height: '100px', background: 'white' }} value={taxInfo.address} onChange={e => setTaxInfo({...taxInfo, address: e.target.value})}></textarea>
+                    <input type="text" placeholder={t('legal_name')} className="elite-select" style={{ appearance: 'none', background: 'white' }} value={taxInfo.name} onChange={e => setTaxInfo({...taxInfo, name: e.target.value})} />
+                    <input type="text" placeholder={t('tax_id')} className="elite-select" style={{ appearance: 'none', background: 'white' }} value={taxInfo.taxId} onChange={e => setTaxInfo({...taxInfo, taxId: e.target.value})} />
+                    <textarea placeholder={t('fiscal_address')} className="elite-select" style={{ appearance: 'none', height: '100px', background: 'white' }} value={taxInfo.address} onChange={e => setTaxInfo({...taxInfo, address: e.target.value})}></textarea>
                   </div>
                 )}
                 
                 <button className="btn btn-primary" style={{ marginTop: '20px', height: '60px', fontSize: '1.1rem' }} onClick={() => setStep(2)}>
-                  Proceed to Global Settlement
+                  {t('proceed_to_payment')}
                 </button>
               </div>
             </div>
@@ -172,16 +172,16 @@ export default function Checkout() {
               <h2 style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '32px', fontSize: '1.8rem' }}>
                 <CreditCard color="var(--teal)" /> {t('checkout')}
               </h2>
-              <p style={{ color: 'var(--text-secondary)', marginBottom: '32px' }}>Secure international settlement via PromptPay Dynamic QR Engine.</p>
+              <p style={{ color: 'var(--text-secondary)', marginBottom: '32px' }}>{t('payment_desc')}</p>
               
               <PromptPayQR amount={logistics.total} />
 
               <div style={{ marginTop: '40px', textAlign: 'center' }}>
                 <button className="btn btn-primary" style={{ width: '100%', height: '60px' }} onClick={handlePlaceOrder}>
-                   Confirm Payment & Place Order
+                   {t('confirm_payment')}
                 </button>
                 <button className="btn btn-secondary" style={{ marginTop: '16px', border: 'none', background: 'none', color: '#64748b' }} onClick={() => setStep(1)}>
-                  Return to Logistics Step
+                  {t('return_to_logistics')}
                 </button>
               </div>
             </div>
@@ -196,13 +196,13 @@ export default function Checkout() {
               }}>
                 <ShieldCheck size={50} />
               </div>
-              <h1 style={{ fontWeight: 900, fontSize: '2.5rem', marginBottom: '16px' }}>Order Deployed!</h1>
+              <h1 style={{ fontWeight: 900, fontSize: '2.5rem', marginBottom: '16px' }}>{t('order_deployed')}</h1>
               <p style={{ color: 'var(--text-secondary)', fontSize: '1.1rem', maxWidth: '500px', margin: '0 auto 40px' }}>
-                Your order is currently moving through our global fulfillment network. Check your dashboard for tracking updates and tax documents.
+                {t('order_deployed_desc')}
               </p>
               <div style={{ display: 'flex', gap: '16px', justifyContent: 'center' }}>
-                <Link to="/my-orders" className="btn btn-primary" style={{ padding: '15px 32px' }}>Track My Shipment</Link>
-                <Link to="/" className="btn btn-secondary" style={{ padding: '15px 32px' }}>Continue Discovering</Link>
+                <Link to="/my-orders" className="btn btn-primary" style={{ padding: '15px 32px' }}>{t('track_shipment')}</Link>
+                <Link to="/" className="btn btn-secondary" style={{ padding: '15px 32px' }}>{t('continue_discovering')}</Link>
               </div>
             </div>
           )}
@@ -211,7 +211,7 @@ export default function Checkout() {
             <aside>
               <div style={{ background: '#f8fafc', padding: '32px', borderRadius: '24px', border: '1px solid #e2e8f0', position: 'sticky', top: '100px' }}>
                 <h3 style={{ fontSize: '1.2rem', fontWeight: '800', marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  💳 {t('payment_method') || 'Secure Payment'}
+                  💳 {t('payment_method')}
                 </h3>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                   {['PromptPay', 'EliteWallet', 'CreditCard', 'CashOnDelivery'].map((method) => (
@@ -238,7 +238,7 @@ export default function Checkout() {
                       />
                       <div style={{ display: 'flex', flexDirection: 'column' }}>
                           <span style={{ fontWeight: 700, fontSize: '0.95rem' }}>
-                              {method === 'EliteWallet' ? 'Vender Elite Wallet' : method}
+                              {method === 'EliteWallet' ? 'Elite Wallet' : method}
                               {method === 'EliteWallet' && <span style={{ marginLeft: '8px', background: 'var(--teal)', color: 'white', padding: '2px 8px', borderRadius: '4px', fontSize: '0.65rem' }}>FAST</span>}
                           </span>
                           <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
@@ -249,7 +249,7 @@ export default function Checkout() {
                   ))}
                 </div>
                 <div className="divider" style={{ margin: '20px 0', borderTop: '2px dashed #cbd5e1' }}></div>
-                <h3 style={{ marginBottom: '24px', fontWeight: 800 }}>Order Summary</h3>
+                <h3 style={{ marginBottom: '24px', fontWeight: 800 }}>{t('order_summary')}</h3>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                   {cart.map(item => (
                     <div key={item.id + JSON.stringify(item.selectedVariant)} style={{ display: 'flex', flexDirection: 'column', gap: '4px', borderBottom: '1px solid #f1f5f9', paddingBottom: '12px' }}>
@@ -268,15 +268,15 @@ export default function Checkout() {
                   ))}
                   <div className="divider" style={{ margin: '8px 0', borderTop: '2px dashed #cbd5e1' }}></div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', color: '#64748b' }}>
-                    <span>Subtotal</span>
+                    <span>{t('subtotal')}</span>
                     <span>{formatPrice(logistics.itemsTotal)}</span>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', color: '#64748b' }}>
-                    <span>Global Tax ({address.country === "Thailand" ? '7%' : '15%'})</span>
+                    <span>{t('global_tax')} ({address.country === "Thailand" ? '7%' : '15%'})</span>
                     <span>{formatPrice(logistics.tax)}</span>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', color: '#64748b' }}>
-                    <span>International Logistics</span>
+                    <span>{t('international_logistics')}</span>
                     <span>{formatPrice(logistics.shipping)}</span>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '20px', paddingTop: '20px', borderTop: '1px solid #e2e8f0' }}>
@@ -284,7 +284,7 @@ export default function Checkout() {
                     <span style={{ fontWeight: 900, fontSize: '1.2rem', color: 'var(--teal)' }}>{formatPrice(logistics.total)}</span>
                   </div>
                   <div style={{ fontSize: '0.75rem', color: '#94a3b8', textAlign: 'center', marginTop: '16px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}>
-                    <ShieldCheck size={14} /> End-to-End Secure Transaction
+                    <ShieldCheck size={14} /> {t('secure_transaction')}
                   </div>
                 </div>
               </div>

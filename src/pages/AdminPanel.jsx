@@ -53,10 +53,10 @@ export default function AdminPanel() {
         fetch(`${import.meta.env.VITE_API_URL}/disputes`, { headers }).then(r => r.json())
       ]);
       
-      setOrders(ordersRes);
-      setUsers(usersRes);
-      setProducts(productsRes);
-      setDisputes(disputeRes);
+      setOrders(Array.isArray(ordersRes) ? ordersRes : []);
+      setUsers(Array.isArray(usersRes) ? usersRes : []);
+      setProducts(Array.isArray(productsRes) ? productsRes : []);
+      setDisputes(Array.isArray(disputeRes) ? disputeRes : []);
       setLoading(false);
     } catch (err) {
       console.error(err);
@@ -90,6 +90,30 @@ export default function AdminPanel() {
     return { daily, monthly, yearly, totalGTV, totalTax };
   };
 
+  const handleToggleVerification = async (userId, currentState) => {
+      try {
+          const token = localStorage.getItem("vendorhub_token");
+          const res = await fetch(`${import.meta.env.VITE_API_URL}/users/${userId}/verify`, {
+              method: 'PATCH',
+              headers: { 
+                  'Content-Type': 'application/json',
+                  'Authorization': `Bearer ${token}` 
+              },
+              body: JSON.stringify({ isVerified: !currentState })
+          });
+          
+          if (res.ok) {
+              fetchData();
+          } else {
+              const data = await res.json();
+              alert(data.message || "Action failed");
+          }
+      } catch (err) {
+          console.error("Verification toggle failed:", err);
+          alert("Network error during verification");
+      }
+  };
+
   const stats = calculateAnalytics();
 
   if (loading) return <div className="loading-spinner"></div>;
@@ -99,7 +123,7 @@ export default function AdminPanel() {
       {/* Elite Sidebar */}
       <aside className={`sidebar ${isCollapsed ? 'collapsed' : ''}`}>
         <div className="sidebar-header">
-          {!isCollapsed && <span className="sidebar-logo">Elite Admin</span>}
+          {!isCollapsed && <span className="sidebar-logo">{t('admin_hub').split(' ')[0]} Admin</span>}
           <button className="sidebar-toggle" onClick={() => setIsCollapsed(!isCollapsed)}>
             {isCollapsed ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
           </button>
@@ -118,28 +142,28 @@ export default function AdminPanel() {
             onClick={() => setActiveTab('users')}
           >
             <div className="sidebar-icon"><Users size={20} /></div>
-            <span className="sidebar-label">Users</span>
+            <span className="sidebar-label">{t('customer_hub').split(' ')[1] || 'Users'}</span>
           </div>
           <div 
             className={`sidebar-item ${activeTab === 'orders' ? 'active' : ''}`}
             onClick={() => setActiveTab('orders')}
           >
             <div className="sidebar-icon"><ShoppingCart size={20} /></div>
-            <span className="sidebar-label">Orders</span>
+            <span className="sidebar-label">{t('fulfillment')}</span>
           </div>
           <div 
             className={`sidebar-item ${activeTab === 'verification' ? 'active' : ''}`}
             onClick={() => setActiveTab('verification')}
           >
             <div className="sidebar-icon"><ShieldCheck size={20} /></div>
-            <span className="sidebar-label">Verification</span>
+            <span className="sidebar-label">{t('verification_settings').split(' ')[0]}</span>
           </div>
           <div 
             className={`sidebar-item ${activeTab === 'crisis' ? 'active' : ''}`}
             onClick={() => setActiveTab('crisis')}
           >
             <div className="sidebar-icon"><AlertCircle size={20} /></div>
-            <span className="sidebar-label">Crisis Center</span>
+            <span className="sidebar-label">{t('hub_support').split(' ')[1]}</span>
             {disputes.filter(d => d.status === 'admin_review').length > 0 && (
               <span className="cart-badge" style={{ position: 'static', marginLeft: '5px' }}>{disputes.filter(d => d.status === 'admin_review').length}</span>
             )}
@@ -149,7 +173,7 @@ export default function AdminPanel() {
         <div className="sidebar-footer" style={{ padding: '20px', borderTop: '1px solid rgba(255,255,255,0.1)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             <div style={{ width: '8px', height: '8px', background: '#22c55e', borderRadius: '50%' }}></div>
-            {!isCollapsed && <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Live Audit 2.8</span>}
+            {!isCollapsed && <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Elite Node active</span>}
           </div>
         </div>
       </aside>
@@ -190,10 +214,16 @@ export default function AdminPanel() {
             <div className="product-grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))' }}>
                {Array.isArray(products) && products.map(p => (
                  <div key={p._id} className="analytics-card" style={{ padding: '12px' }}>
-                   <img src={p.images?.[0] || 'https://via.placeholder.com/150'} alt={p.name} style={{ width: '100%', height: '150px', objectFit: 'cover', borderRadius: '8px', marginBottom: '12px' }} />
+                   <img 
+                    src={p.images?.[0]?.startsWith('http') 
+                        ? p.images[0] 
+                        : `${import.meta.env.VITE_API_URL.replace('/api', '')}${p.images?.[0] || '/uploads/placeholder.png'}`} 
+                    alt={p.name} 
+                    style={{ width: '100%', height: '150px', objectFit: 'cover', borderRadius: '8px', marginBottom: '12px' }} 
+                   />
                    <p style={{ fontWeight: 700, margin: 0 }}>{p.name}</p>
                    <p style={{ color: 'var(--teal)', fontWeight: 800 }}>{formatPrice(p.price)}</p>
-                   <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Stock: {p.stock}</p>
+                   <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{t('stock')}: {p.stock}</p>
                  </div>
                ))}
              </div>
@@ -215,6 +245,42 @@ export default function AdminPanel() {
           </>
         )}
 
+        {activeTab === 'users' && (
+          <div className="card" style={{ padding: '40px' }}>
+            <h3 style={{ marginBottom: '24px' }}>Global User Index</h3>
+            <div className="table-responsive">
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>Username</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Elite Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {users.map(u => (
+                    <tr key={u._id}>
+                      <td style={{ fontWeight: 700 }}>{u.username}</td>
+                      <td>{u.email}</td>
+                      <td><span className={`badge badge-light`}>{u.role?.toUpperCase()}</span></td>
+                      <td>
+                        {u.isVerified ? (
+                          <span style={{ color: 'var(--success)', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                            <ShieldCheck size={14} /> Verified
+                          </span>
+                        ) : (
+                          <span style={{ color: 'var(--text-muted)' }}>Standard</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
         {activeTab === 'orders' && (
           <div className="card" style={{ padding: '40px' }}>
             <h3 style={{ marginBottom: '24px' }}>Global Transaction Log</h3>
@@ -222,11 +288,11 @@ export default function AdminPanel() {
               <table className="table">
                 <thead>
                   <tr>
-                    <th>Ref ID</th>
-                    <th>Customer</th>
+                    <th>{t('ref')}</th>
+                    <th>{t('recipient')}</th>
                     <th>Total Settlement</th>
-                    <th>Date</th>
-                    <th>Status</th>
+                    <th>{t('date') || 'Date'}</th>
+                    <th>{t('status')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -249,6 +315,46 @@ export default function AdminPanel() {
           </div>
         )}
 
+        {activeTab === 'verification' && (
+          <div className="card" style={{ padding: '40px' }}>
+            <h3 style={{ marginBottom: '24px' }}>Verification Audit</h3>
+            <p style={{ color: 'var(--text-secondary)', marginBottom: '32px' }}>Review and toggle "Elite Trust" status for platform participants.</p>
+            <div className="table-responsive">
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>Username</th>
+                    <th>Role</th>
+                    <th>Trust Level</th>
+                    <th>Toggle Verification</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {users.map(u => (
+                    <tr key={u._id}>
+                      <td style={{ fontWeight: 700 }}>{u.username}</td>
+                      <td>{u.role}</td>
+                      <td>
+                        <span className={`badge ${u.isVerified ? 'badge-success' : 'badge-light'}`}>
+                          {u.isVerified ? 'ELITE TRUST' : 'STANDARD'}
+                        </span>
+                      </td>
+                      <td>
+                        <button 
+                          className={`btn btn-sm ${u.isVerified ? 'btn-secondary' : 'btn-teal'}`}
+                          onClick={() => handleToggleVerification(u._id, u.isVerified)}
+                        >
+                          {u.isVerified ? 'Revoke Trust' : 'Verify Identity'}
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
         {activeTab === 'crisis' && (
           <div className="card" style={{ padding: '40px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '32px' }}>
@@ -262,8 +368,8 @@ export default function AdminPanel() {
               <table className="table">
                 <thead>
                   <tr>
-                    <th>Ref ID</th>
-                    <th>Requester</th>
+                    <th>{t('ref')}</th>
+                    <th>{t('recipient')}</th>
                     <th>Reason</th>
                     <th>Priority</th>
                     <th>Action</th>
