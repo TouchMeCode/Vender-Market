@@ -18,6 +18,21 @@ router.get('/', async (req, res) => {
     }
 });
 
+// GET product by ID: ดึงข้อมูลสินค้าทีละชิ้น
+router.get('/:id', async (req, res) => {
+    try {
+        const product = await Product.findById(req.params.id)
+            .populate('vendor', 'username email')
+            .populate('category', 'name');
+        if (!product) {
+            return res.status(404).json({ message: 'Product not found' });
+        }
+        res.json(product);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+});
+
 // PATCH /:id/stock: อัปเดตจำนวนสินค้าในสต็อก
 // TODO (พลช - Backend): เพิ่ม Auth Middleware ตรวจสอบว่าต้องเป็น Admin หรือ Vendor เจ้าของร้านเท่านั้น ถึงจะแก้สต็อกได้ (เช่น router.patch('/:id/stock', authMiddleware, async (req, res) => {...}) 
 router.patch('/:id/stock', async (req, res) => {
@@ -83,6 +98,67 @@ router.get('/vendors', async (req, res) => {
         // หา User ที่มีบทบาทเป็น 'vendor' เท่านั้น และเลือกเฉพาะชื่อกับอีเมล
         const vendors = await User.find({ role: 'vendor' }).select('username email').sort({ username: 1 });
         res.json(vendors);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+});
+
+// PATCH /:id (Update product details)
+// ตรวจสอบและอัปเดตข้อมูลสินค้าทั้งหมด
+router.patch('/:id', async (req, res) => {
+    try {
+        const { name, description, price, stock, category, images } = req.body;
+        
+        // ค้นหาและอัปเดตข้อมูลที่ส่งมา
+        const updatedProduct = await Product.findByIdAndUpdate(
+            req.params.id, 
+            { name, description, price, stock, category, images }, 
+            { new: true, runValidators: true }
+        ).populate('vendor', 'username email').populate('category', 'name');
+
+        if (!updatedProduct) {
+            return res.status(404).json({ message: 'Product not found' });
+        }
+        res.json(updatedProduct);
+    } catch (error) {
+        res.status(400).json({ message: error.message });
+    }
+});
+
+// POST /:id/reviews (Add a review)
+const { protect } = require('../middleware/authMiddleware');
+router.post('/:id/reviews', protect, async (req, res) => {
+    try {
+        const { rating, comment } = req.body;
+        const product = await Product.findById(req.params.id);
+
+        if (!product) {
+            return res.status(404).json({ message: 'Product not found' });
+        }
+
+        // เช็คว่าเคญรีวิวไปแล้วหรือยัง (Senior Logic: 1 คนรีวิวได้ 1 ครั้งต่อ 1 สินค้า)
+        const alreadyReviewed = product.reviews.find(
+            (r) => r.user.toString() === req.user.id.toString()
+        );
+
+        if (alreadyReviewed) {
+            return res.status(400).json({ message: 'คุณเคยรีวิวสินค้านี้ไปแล้วครับ' });
+        }
+
+        const review = {
+            user: req.user.id,
+            username: req.user.name || 'Anonymous',
+            rating: Number(rating),
+            comment,
+        };
+
+        product.reviews.push(review);
+        product.numReviews = product.reviews.length;
+        // คำนวณคะแนนเฉลี่ยใหม่
+        product.avgRating = product.reviews.reduce((acc, item) => item.rating + acc, 0) / product.reviews.length;
+
+        await product.save();
+        res.status(201).json({ message: 'บันทึกรีวิวเรียบร้อยแล้ว!' });
     } catch (error) {
         res.status(500).json({ message: error.message });
     }

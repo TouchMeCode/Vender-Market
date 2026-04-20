@@ -1,11 +1,13 @@
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useCart } from "../context/CartContext";
+import { useLanguage } from "../context/LanguageContext";
 
 // Navbar หลัก — แสดงลิงก์, ปุ่ม Login/Logout, ตะกร้า, และลิงก์ตาม role
 export default function Navbar() {
   const { user, logout } = useAuth();
   const { count } = useCart();
+  const { language, toggleLanguage } = useLanguage();
   const navigate = useNavigate();
 
   const handleLogout = () => {
@@ -23,19 +25,27 @@ export default function Navbar() {
 
         {/* เมนูลิงก์กลาง */}
         <div className="navbar-links">
-          <Link to="/" className="nav-link">Home</Link>
+          <Link to="/" className="nav-link">{language === 'th' ? 'หน้าหลัก' : 'Home'}</Link>
 
           {/* ปุ่มตาม role */}
           {user?.role === "vendor" && (
-            <Link to="/vendor" className="nav-link">🏪 Dashboard</Link>
+            <Link to="/vendor" className="nav-link">🏪 {language === 'th' ? 'จัดการร้าน' : 'Dashboard'}</Link>
+          )}
+          {user?.role === "customer" && (
+            <Link to="/my-orders" className="nav-link">📦 {language === 'th' ? 'ออเดอร์ของฉัน' : 'My Orders'}</Link>
           )}
           {user?.role === "admin" && (
-            <Link to="/admin" className="nav-link">⚙️ Admin</Link>
+            <Link to="/admin" className="nav-link">⚙️ {language === 'th' ? 'ผู้ดูแลระบบ' : 'Admin'}</Link>
           )}
         </div>
 
         {/* ฝั่งขวา */}
-        <div className="navbar-actions">
+        <div className="navbar-actions" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          {/* ปุ่มเปลี่ยนภาษา */}
+          <button className="btn btn-secondary btn-sm" onClick={toggleLanguage}>
+            {language === 'th' ? '🇹🇭 TH' : '🇬🇧 EN'}
+          </button>
+
           {/* ปุ่มตะกร้า */}
           <button className="nav-cart-btn" onClick={() => navigate("/checkout")}>
             🛒
@@ -44,19 +54,14 @@ export default function Navbar() {
 
           {/* Login / User info */}
           {user ? (
-            <div className="nav-user">
+            <div className="nav-user" style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
               <span className="nav-username">👤 {user.name}</span>
               <span className="nav-role-badge">{user.role}</span>
               <button className="btn btn-secondary btn-sm" onClick={handleLogout}>
-                Logout
+                {language === 'th' ? 'ออกจากระบบ' : 'Logout'}
               </button>
             </div>
-          ) : (
-            <div className="nav-auth-btns">
-              <Link to="/login" className="btn btn-secondary btn-sm">Login</Link>
-              <Link to="/register" className="btn btn-teal btn-sm">Sign Up</Link>
-            </div>
-          )}
+          ) : null}
         </div>
       </div>
     </nav>

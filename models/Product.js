@@ -39,7 +39,20 @@ const productSchema = new mongoose.Schema({
         type: Number,
         default: 0,
         min: [0, 'สต็อกสินค้าต้องไม่ติดลบ']
-    }
+    },
+    // ระบบรีวิว (Reviews)
+    reviews: [
+        {
+            user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+            username: { type: String, required: true },
+            rating: { type: Number, required: true, min: 1, max: 5 },
+            comment: { type: String, required: true },
+            createdAt: { type: Date, default: Date.now }
+        }
+    ],
+    // คะแนนเฉลี่ย (เพื่อให้ดึงมาแสดงหน้าแรกได้เร็วขึ้น)
+    numReviews: { type: Number, default: 0 },
+    avgRating: { type: Number, default: 0 }
 }, { 
     timestamps: true 
 });

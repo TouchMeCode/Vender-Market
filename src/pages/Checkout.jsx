@@ -16,10 +16,35 @@ export default function Checkout() {
   const vat = Math.round(total * 0.07);
   const grandTotal = total + shipping + vat;
 
+  const [shippingInfo, setShippingInfo] = useState({
+    fullName: "",
+    address: "",
+    city: "",
+    postalCode: "",
+    phone: ""
+  });
+
+  const handleInputChange = (e) => {
+    const { name, value } = e.target;
+    setShippingInfo(prev => ({ ...prev, [name]: value }));
+  };
+
+  const validateShipping = () => {
+    const { fullName, address, city, postalCode, phone } = shippingInfo;
+    if (!fullName || !address || !city || !postalCode || !phone) {
+      addToast("กรุณากรอกข้อมูลที่อยู่จัดส่งให้ครบถ้วน");
+      return false;
+    }
+    return true;
+  };
+
   const handleGenerateQR = () => {
+    if (!validateShipping()) return;
+
     setLoading(true);
     console.log("💳 Generating PromptPay QR...");
     console.log("📦 Order items:", items);
+    console.log("🚚 Shipping to:", shippingInfo);
     console.log("💰 Total:", grandTotal);
     setTimeout(() => {
       setLoading(false);
@@ -28,20 +53,67 @@ export default function Checkout() {
     }, 1500);
   };
 
-  const handleConfirmPayment = () => {
+  const handleConfirmPayment = async () => {
     setLoading(true);
-    // TODO (ฟลุ๊ค - Frontend):
-    // 1. นำข้อมูลในตะกร้า (items) และยอดรวม ยิง API ไปสร้าง Order ใหม่ที่ Database
-    //    - URL: \`POST /api/orders\` (รอก่อน เพราะพลชต้องทำเส้นนี้ใน backend)
-    // 2. เมื่อสร้าง Order สำเร็จ ให้ยิง API เพื่อลดสต็อกสินค้าที่ซื้อไปแต่ละตัว
-    //    - URL: \`PATCH /api/products/\${item.id}/stock\` (ลบ stock ตามจำนวน)
-    console.log("✅ Payment confirmed (mock)");
-    setTimeout(() => {
-      setLoading(false);
+    try {
+      // 1. Create real order in MongoDB
+      const resOrder = await fetch(`${import.meta.env.VITE_API_URL}/orders`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${localStorage.getItem("vendorhub_token")}`
+        },
+        body: JSON.stringify({
+          orderItems: items.map(item => ({
+            product: item.id,
+            name: item.name,
+            quantity: item.qty,
+            price: item.price
+          })),
+          shippingAddress: {
+            address: shippingInfo.address,
+            city: shippingInfo.city,
+            postalCode: shippingInfo.postalCode,
+            country: "Thailand"
+          },
+          totalPrice: grandTotal,
+          paymentMethod: "PromptPay"
+        })
+      });
+
+      if (!resOrder.ok) {
+        const errorData = await resOrder.json();
+        throw new Error(errorData.message || "Failed to create order");
+      }
+      
+      // 2. Decrement stock for each item (This should ideally be done on backend during order create, but keeping client logic as fallback/sync)
+      for(const item of items) {
+        try {
+          const productRes = await fetch(`${import.meta.env.VITE_API_URL}/products/${item.id}`);
+          const product = await productRes.json();
+          
+          if (product) {
+            const newStock = Math.max(0, product.stock - item.qty);
+            await fetch(`${import.meta.env.VITE_API_URL}/products/${item.id}/stock`, {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ stock: newStock })
+            });
+          }
+        } catch(err) {
+          console.error(`Failed to update stock for ${item.id}`, err);
+        }
+      }
+
       setOrderPlaced(true);
       clearCart();
       addToast("Order placed successfully! 🎉");
-    }, 2000);
+    } catch (err) {
+      console.error(err);
+      addToast(err.message || "Error processing order");
+    } finally {
+      setLoading(false);
+    }
   };
 
   if (orderPlaced) {
@@ -50,7 +122,8 @@ export default function Checkout() {
         <div className="success-page animate-scale-in">
           <div className="success-icon">🎉</div>
           <h1>Order Confirmed!</h1>
-          <p>Thank you for your purchase.</p>
+          <p>ขอบคุณที่ใช้บริการ FashionHub Elite ครับ</p>
+          <p>เรากำลังเตรียมจัดส่งสินค้าไปที่: <strong>{shippingInfo.address}, {shippingInfo.city}</strong></p>
           <p className="order-id">Order ID: <strong>ORD-{Date.now().toString().slice(-8)}</strong></p>
           <button className="btn btn-teal btn-lg" onClick={() => navigate("/")}>
             Continue Shopping
@@ -83,14 +156,51 @@ export default function Checkout() {
       <div className="page-header animate-fade-in">
         <div>
           <h1 className="page-title">Checkout</h1>
-          <p className="page-subtitle">Review your order</p>
+          <p className="page-subtitle">Premium Fashion & Delivery Ecosystem</p>
         </div>
         <button className="btn btn-secondary" onClick={() => navigate("/")}>← Back to shopping</button>
       </div>
 
       <div className="checkout-layout">
-        {/* Items overview — left column */}
-        <div className="animate-fade-in">
+        {/* Left Column: Items & Shipping Form */}
+        <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+          
+          {/* Shipping Form */}
+          <div className="card">
+            <div className="card-header">
+              <h2>🚚 Shipping Information</h2>
+            </div>
+            <div style={{ padding: '24px' }}>
+              <div className="form-group">
+                <label>ชื่อ-นามสกุล ผู้รับ</label>
+                <input type="text" name="fullName" placeholder="กรอกชื่อ-นามสกุลของคุณ" className="form-input" 
+                       value={shippingInfo.fullName} onChange={handleInputChange} disabled={showQR} />
+              </div>
+              <div className="form-group">
+                <label>ที่อยู่การจัดส่ง</label>
+                <textarea name="address" placeholder="บ้านเลขที่, ถนน, แขวง/ตำบล..." className="form-input form-textarea" 
+                          value={shippingInfo.address} onChange={handleInputChange} disabled={showQR} />
+              </div>
+              <div className="form-row">
+                <div className="form-group">
+                  <label>จังหวัด / เขต</label>
+                  <input type="text" name="city" placeholder="เช่น กรุงเทพฯ" className="form-input" 
+                         value={shippingInfo.city} onChange={handleInputChange} disabled={showQR} />
+                </div>
+                <div className="form-group">
+                  <label>รหัสไปรษณีย์</label>
+                  <input type="text" name="postalCode" placeholder="เช่น 10110" className="form-input" 
+                         value={shippingInfo.postalCode} onChange={handleInputChange} disabled={showQR} />
+                </div>
+              </div>
+              <div className="form-group">
+                <label>เบอร์โทรศัพท์ติดต่อ</label>
+                <input type="text" name="phone" placeholder="08x-xxx-xxxx" className="form-input" 
+                       value={shippingInfo.phone} onChange={handleInputChange} disabled={showQR} />
+              </div>
+            </div>
+          </div>
+
           <div className="card">
             <div className="card-header">
               <h2>Items overview</h2>
@@ -117,19 +227,19 @@ export default function Checkout() {
               ))}
             </div>
 
-            {/* Shipping info */}
+            {/* Shipping info summary */}
             <div style={{ padding: "16px 24px", borderTop: "1px solid var(--border-light)", display: "flex", alignItems: "center", gap: 10 }}>
-              <span>🚚</span>
-              <span style={{ fontSize: "0.88rem", color: "var(--text-secondary)" }}>Standard Shipping</span>
+              <span style={{ fontSize: '1.2rem' }}>🚛</span>
+              <span style={{ fontSize: "0.88rem", color: "var(--text-secondary)" }}>Premium Express Delivery</span>
               <span style={{ marginLeft: "auto", fontWeight: 600, fontSize: "0.88rem" }}>฿{shipping.toLocaleString()}</span>
             </div>
           </div>
         </div>
 
-        {/* Payment details — right column */}
+        {/* Right Column: Summary & Payment */}
         <div className="animate-fade-in" style={{ animationDelay: ".1s" }}>
           <div className="card summary-card">
-            <h2>Summary</h2>
+            <h2>Order Summary</h2>
 
             <div className="summary-rows">
               <div className="summary-row">
@@ -145,19 +255,20 @@ export default function Checkout() {
                 <span>฿{vat.toLocaleString()}</span>
               </div>
               <div className="summary-row total-row">
-                <span>Total</span>
+                <span>Total Amount</span>
                 <span>฿{grandTotal.toLocaleString()}</span>
               </div>
             </div>
 
             {!showQR ? (
               <button className="btn-pay" onClick={handleGenerateQR}>
-                💳 Generate PromptPay QR
+                📦 Confirm Shipping & Pay
               </button>
             ) : (
               <div className="qr-section animate-scale-in">
                 <p className="qr-label">Scan to pay with PromptPay</p>
                 <div className="qr-placeholder">
+                  {/* ... SVG remains the same ... */}
                   <svg viewBox="0 0 200 200" width="160" height="160">
                     <rect width="200" height="200" fill="white"/>
                     {[...Array(10)].map((_, r) =>
@@ -178,6 +289,9 @@ export default function Checkout() {
                 </div>
                 <button className="btn-pay" onClick={handleConfirmPayment}>
                   ✅ Confirm Payment
+                </button>
+                <button className="btn btn-secondary btn-block" style={{ marginTop: '12px' }} onClick={() => setShowQR(false)}>
+                  Modify Shipping Info
                 </button>
               </div>
             )}

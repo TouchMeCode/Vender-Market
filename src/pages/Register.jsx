@@ -22,6 +22,11 @@ export default function Register() {
       setError("กรุณากรอกข้อมูลให้ครบทุกช่อง");
       return;
     }
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      setError("รูปแบบอีเมลไม่ถูกต้อง");
+      return;
+    }
     if (password.length < 6) {
       setError("รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร");
       return;
@@ -94,6 +99,7 @@ export default function Register() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="form-input"
+              autoComplete="new-password"
             />
           </div>
 
@@ -107,6 +113,7 @@ export default function Register() {
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               className="form-input"
+              autoComplete="new-password"
             />
           </div>
 

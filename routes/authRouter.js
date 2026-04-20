@@ -1,36 +1,87 @@
 const express = require('express');
 const router = express.Router();
+const jwt = require('jsonwebtoken');
+const bcrypt = require('bcryptjs');
+const User = require('../models/User');
+const { protect } = require('../middleware/authMiddleware');
 
-// ==========================================
-// TODO (พลช - Backend): กลุ่มจัดการ Authentication (/auth)
-// ดูแลทั้งกลุ่มนี้คนเดียว
-// ==========================================
+// สร้าง JWT Token
+const generateToken = (id) => {
+    return jwt.sign({ id }, process.env.JWT_SECRET || 'secret123', {
+        expiresIn: '30d',
+    });
+};
 
 // 1. POST /api/auth/register
-// ใช้สำหรับลงทะเบียน Customer หรือ Vendor ใหม่
-// Req. body: { name, email, password, role }
-// Res. body: { message }
+// ลงชื่อเข้าใช้งาน
 router.post('/register', async (req, res) => {
-    // TODO (พลช): เขียนโค้ดเช็ค email ซ้ำ, เข้ารหัสรหัสผ่าน (bcrypt), บันทึก User
-    res.status(501).json({ message: "Not Implemented Yet" });
+    const { username, email, password, role } = req.body;
+
+    try {
+        // เช็คว่า User มีอยู่แล้วไหม
+        const userExists = await User.findOne({ email });
+
+        if (userExists) {
+            return res.status(400).json({ message: 'อีเมลนี้ถูกใช้งานไปแล้ว' });
+        }
+
+        // เข้ารหัสรหัสผ่าน
+        const salt = await bcrypt.genSalt(10);
+        const hashedPassword = await bcrypt.hash(password, salt);
+
+        // สร้าง User ใหม่
+        const user = await User.create({
+            username,
+            email,
+            password: hashedPassword,
+            role: role || 'customer',
+        });
+
+        if (user) {
+            res.status(201).json({
+                _id: user._id,
+                username: user.username,
+                email: user.email,
+                role: user.role,
+                token: generateToken(user._id),
+            });
+        }
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: 'เกิดข้อผิดพลาดที่เซิร์ฟเวอร์' });
+    }
 });
 
 // 2. POST /api/auth/login
-// ใช้สำหรับเข้าสู่ระบบทุก role คืนค่าเป็น JWT Token
-// Req. body: { email, password }
-// Res. body: { message, token, role }
+// เข้าสู่ระบบ
 router.post('/login', async (req, res) => {
-    // TODO (พลช): เขียนโค้ดเช็ค email, ตรวจรหัสผ่าน, สร้าง JWT Token
-    res.status(501).json({ message: "Not Implemented Yet" });
+    const { email, password } = req.body;
+
+    try {
+        const user = await User.findOne({ email });
+
+        // ตรวจสอบรหัสผ่าน
+        if (user && (await bcrypt.compare(password, user.password))) {
+            res.json({
+                _id: user._id,
+                username: user.username,
+                email: user.email,
+                role: user.role,
+                token: generateToken(user._id),
+            });
+        } else {
+            res.status(401).json({ message: 'อีเมลหรือรหัสผ่านไม่ถูกต้อง' });
+        }
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: 'เกิดข้อผิดพลาดที่เซิร์ฟเวอร์' });
+    }
 });
 
 // 3. GET /api/auth/me
-// ใช้สำหรับดึงข้อมูล user ปัจจุบันจาก token
-// Req. header: { authorization: "Bearer token" }
-// Res. body: { user }
-router.get('/me', async (req, res) => {
-    // TODO (พลช): เขียนโค้ดถอดรหัส JWT Token แล้วคืนค่าข้อมูล User
-    res.status(501).json({ message: "Not Implemented Yet" });
+// ดึงข้อมูลตัวเอง
+router.get('/me', protect, async (req, res) => {
+    res.json(req.user);
 });
 
 module.exports = router;

@@ -19,10 +19,16 @@ export default function AdminPanel() {
   const fetchUsers = async () => {
     try {
       const res = await fetch(`${API_URL}/users`);
+      if (!res.ok) throw new Error("Fetch failed");
       const data = await res.json();
       setUsers(data);
     } catch (err) {
-      addToast("Failed to fetch users", "error");
+      addToast("Backend not connected. Using local mock users.", "info");
+      setUsers([
+        { _id: "u1", username: "Admin Demo", email: "admin@test.com", role: "admin" },
+        { _id: "u2", username: "Vendor Demo", email: "vendor@test.com", role: "vendor" },
+        { _id: "u3", username: "Customer Demo", email: "customer@test.com", role: "customer" }
+      ]);
     }
   };
 
@@ -33,11 +39,18 @@ export default function AdminPanel() {
         fetch(`${API_URL}/products/categories`),
         fetch(`${API_URL}/products/vendors`)
       ]);
+      if (!prodRes.ok) throw new Error("Fetch failed");
       setProducts(await prodRes.json());
       setCategories(await catRes.json());
       setVendors(await vendorRes.json());
     } catch (err) {
-      addToast("Failed to fetch products", "error");
+      addToast("Backend not connected. Using local mock products.", "info");
+      setProducts([
+        { _id: "p1", name: "Mock Laptop", price: 25000, stock: 15, category: { name: "Electronics" }, vendor: { username: "Vendor Demo" } },
+        { _id: "p2", name: "Mock T-Shirt", price: 350, stock: 50, category: { name: "Fashion" }, vendor: { username: "Vendor Demo" } }
+      ]);
+      setCategories([{ _id: "c1", name: "Electronics" }, { _id: "c2", name: "Fashion" }]);
+      setVendors([{ _id: "u2", username: "Vendor Demo" }]);
     }
   };
 
@@ -57,8 +70,8 @@ export default function AdminPanel() {
       addToast("Please fill all fields", "error");
       return;
     }
+    setLoading(true);
     try {
-      setLoading(true);
       const res = await fetch(`${API_URL}/users`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -73,13 +86,18 @@ export default function AdminPanel() {
         const err = await res.json();
         addToast(`Failed: ${err.message}`, "error");
       }
-    } catch { addToast("Error adding user", "error"); }
-    finally { setLoading(false); }
+    } catch {
+      // Mock action on fail
+      const created = { ...newUser, _id: Date.now().toString() };
+      setUsers([created, ...users]);
+      setNewUser({ username: '', email: '', password: '', role: 'customer' });
+      addToast("User added locally (Mock)! 🎉");
+    } finally { setLoading(false); }
   };
 
   const handleRoleChange = async (userId, newRole) => {
+    setLoading(true);
     try {
-      setLoading(true);
       const res = await fetch(`${API_URL}/users/${userId}/role`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
@@ -88,23 +106,27 @@ export default function AdminPanel() {
       if (res.ok) {
         const updated = await res.json();
         setUsers(users.map(u => u._id === userId ? updated : u));
-        addToast("Role updated! ✅");
-      }
-    } catch { addToast("Error updating role", "error"); }
-    finally { setLoading(false); }
+        addToast("Role updated via API! ✅");
+      } else { throw new Error("API failed"); }
+    } catch {
+      setUsers(users.map(u => u._id === userId ? { ...u, role: newRole } : u));
+      addToast("Role updated locally! ✅");
+    } finally { setLoading(false); }
   };
 
   const handleDeleteUser = async (userId, username) => {
     if (!confirm(`Are you sure you want to delete "${username}"?`)) return;
+    setLoading(true);
     try {
-      setLoading(true);
       const res = await fetch(`${API_URL}/users/${userId}`, { method: "DELETE" });
       if (res.ok) {
         setUsers(users.filter(u => u._id !== userId));
-        addToast(`User "${username}" deleted 🗑️`);
-      }
-    } catch { addToast("Error deleting user", "error"); }
-    finally { setLoading(false); }
+        addToast(`User "${username}" deleted from DB 🗑️`);
+      } else { throw new Error("API failed"); }
+    } catch {
+      setUsers(users.filter(u => u._id !== userId));
+      addToast(`User "${username}" deleted locally 🗑️`);
+    } finally { setLoading(false); }
   };
 
   // ========== PRODUCT ACTIONS ==========
@@ -114,8 +136,8 @@ export default function AdminPanel() {
       addToast("Please fill required fields", "error");
       return;
     }
+    setLoading(true);
     try {
-      setLoading(true);
       const res = await fetch(`${API_URL}/products`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -129,20 +151,31 @@ export default function AdminPanel() {
         const created = await res.json();
         setProducts([created, ...products]);
         setNewProduct({ name: '', description: '', price: '', stock: '', vendor: '', category: '' });
-        addToast("Product added successfully! 📦");
+        addToast("Product added to DB! 📦");
       } else {
         const err = await res.json();
         addToast(`Failed: ${err.message}`, "error");
       }
-    } catch { addToast("Error adding product", "error"); }
-    finally { setLoading(false); }
+    } catch {
+      const created = {
+        ...newProduct,
+        _id: Date.now().toString(),
+        price: Number(newProduct.price),
+        stock: Number(newProduct.stock) || 0,
+        category: categories.find(c => c._id === newProduct.category),
+        vendor: vendors.find(v => v._id === newProduct.vendor)
+      };
+      setProducts([created, ...products]);
+      setNewProduct({ name: '', description: '', price: '', stock: '', vendor: '', category: '' });
+      addToast("Product added locally! 📦");
+    } finally { setLoading(false); }
   };
 
   const handleStockChange = async (productId, currentStock, change) => {
     const newStock = currentStock + change;
     if (newStock < 0) return;
+    setLoading(true);
     try {
-      setLoading(true);
       const res = await fetch(`${API_URL}/products/${productId}/stock`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
@@ -151,23 +184,27 @@ export default function AdminPanel() {
       if (res.ok) {
         const updated = await res.json();
         setProducts(products.map(p => p._id === productId ? updated : p));
-        addToast("Stock updated! 📦");
-      }
-    } catch { addToast("Error updating stock", "error"); }
-    finally { setLoading(false); }
+        addToast("Stock updated on API! 📦");
+      } else { throw new Error("API failed"); }
+    } catch {
+      setProducts(products.map(p => p._id === productId ? { ...p, stock: newStock } : p));
+      addToast("Stock updated locally! 📦");
+    } finally { setLoading(false); }
   };
 
   const handleDeleteProduct = async (productId, productName) => {
     if (!confirm(`Are you sure you want to delete product "${productName}"?`)) return;
+    setLoading(true);
     try {
-      setLoading(true);
       const res = await fetch(`${API_URL}/products/${productId}`, { method: "DELETE" });
       if (res.ok) {
         setProducts(products.filter(p => p._id !== productId));
-        addToast(`Product "${productName}" deleted 🗑️`);
-      }
-    } catch { addToast("Error deleting product", "error"); }
-    finally { setLoading(false); }
+        addToast(`Product "${productName}" deleted from DB 🗑️`);
+      } else { throw new Error("API failed"); }
+    } catch {
+      setProducts(products.filter(p => p._id !== productId));
+      addToast(`Product "${productName}" deleted locally 🗑️`);
+    } finally { setLoading(false); }
   };
 
   // ========== RENDER ==========

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { useLanguage } from "../context/LanguageContext";
 import Spinner from "../components/Spinner";
 
 export default function Login() {
@@ -9,6 +10,7 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const { login } = useAuth();
+  const { language } = useLanguage();
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
@@ -33,22 +35,22 @@ export default function Login() {
 
   return (
     <div className="login-page">
-      {loading && <Spinner text="Authenticating..." />}
+      {loading && <Spinner text={language === 'th' ? "กำลังยืนยันตัวตน..." : "Authenticating..."} />}
       <div className="login-container animate-fade-in">
         <div className="login-header">
           <h1>VendorHub</h1>
-          <p className="login-subtitle">Marketplace Management Platform</p>
+          <p className="login-subtitle">{language === 'th' ? 'แพลตฟอร์มจัดการตลาดออนไลน์' : 'Marketplace Management Platform'}</p>
         </div>
 
         <form onSubmit={handleSubmit} className="login-form">
           {error && <div className="form-error">{error}</div>}
 
           <div className="form-group">
-            <label htmlFor="email">Email</label>
+            <label htmlFor="email">{language === 'th' ? 'อีเมล' : 'Email'}</label>
             <input
               id="email"
               type="email"
-              placeholder='e.g. customer@test.com'
+              placeholder={language === 'th' ? 'เช่น customer@test.com' : 'e.g. customer@test.com'}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="form-input"
@@ -56,11 +58,11 @@ export default function Login() {
           </div>
 
           <div className="form-group">
-            <label htmlFor="password">Password</label>
+            <label htmlFor="password">{language === 'th' ? 'รหัสผ่าน' : 'Password'}</label>
             <input
               id="password"
               type="password"
-              placeholder="Enter any password"
+              placeholder={language === 'th' ? 'กรอกรหัสผ่านของคุณ' : 'Enter any password'}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="form-input"
@@ -68,35 +70,18 @@ export default function Login() {
           </div>
 
           <button type="submit" className="btn btn-teal btn-block btn-lg" disabled={loading}>
-            {loading ? "Signing in..." : "Sign In"}
+            {loading ? (language === 'th' ? "กำลังเข้าสู่ระบบ..." : "Signing in...") : (language === 'th' ? "เข้าสู่ระบบ" : "Sign In")}
           </button>
 
-          <div style={{ display: "flex", gap: 12, justifyContent: "center" }}>
-            <button type="button" className="btn btn-secondary" style={{ fontSize: "0.82rem" }}
-              onClick={() => { /* noop for demo */ }}>
-              Sign up
-            </button>
-            <button type="button" className="btn btn-secondary" style={{ fontSize: "0.82rem" }}
-              onClick={() => { /* noop for demo */ }}>
-              Log in
-            </button>
+          <div style={{ textAlign: "center", marginBottom: '16px' }}>
+             <span style={{ color: "var(--text-secondary)", fontSize: "0.88rem" }}>
+               {language === 'th' ? 'ยังไม่มีบัญชี?' : "Don't have an account?"}{" "}
+             </span>
+             <Link to="/register" style={{ color: "var(--teal)", fontWeight: 600, fontSize: "0.88rem", textDecoration: "none" }}>
+               {language === 'th' ? 'สมัครสมาชิก' : 'Sign Up'}
+             </Link>
           </div>
 
-          <div className="login-hints">
-            <p className="hint-title">🔑 Demo Accounts:</p>
-            <div className="hint-item" onClick={() => { setEmail("customer@test.com"); setPassword("demo"); }}>
-              <span className="hint-badge customer">Customer</span>
-              <code>customer@test.com</code>
-            </div>
-            <div className="hint-item" onClick={() => { setEmail("vendor@test.com"); setPassword("demo"); }}>
-              <span className="hint-badge vendor">Vendor</span>
-              <code>vendor@test.com</code>
-            </div>
-            <div className="hint-item" onClick={() => { setEmail("admin@test.com"); setPassword("demo"); }}>
-              <span className="hint-badge admin">Admin</span>
-              <code>admin@test.com</code>
-            </div>
-          </div>
         </form>
       </div>
     </div>

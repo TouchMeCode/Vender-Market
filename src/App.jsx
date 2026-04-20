@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { LanguageProvider } from "./context/LanguageContext";
 import { AuthProvider } from "./context/AuthContext";
 import { CartProvider } from "./context/CartContext";
 import Navbar from "./components/Navbar";
@@ -32,51 +33,59 @@ import ProductsSearch from "./pages/ProductsSearch";
 import ProductDetails from "./pages/ProductDetails";
 import ShopProfile from "./pages/ShopProfile";
 import CartPage from "./pages/CartPage";
+import MyOrders from "./pages/MyOrders";
 
 export default function App() {
   return (
     <BrowserRouter>
-      <AuthProvider>
-        <CartProvider>
-          {/* Navbar แสดงทุกหน้า */}
-          <Navbar />
+      <LanguageProvider>
+        <AuthProvider>
+          <CartProvider>
+            {/* Navbar แสดงทุกหน้า */}
+            <Navbar />
 
-          {/* กำหนดเส้นทางทั้งหมด */}
-          <Routes>
-            {/* หน้าที่ทุกคนเข้าได้ */}
-            <Route path="/" element={<Home />} />
-            <Route path="/login" element={<Login />} />
-            <Route path="/register" element={<Register />} />
-            
-            {/* TODO (ฟลุ๊ค - Frontend): หน้าที่เพิ่งเพิ่มเข้าไปตามเอกสาร */}
-            <Route path="/products" element={<ProductsSearch />} />
-            <Route path="/products/:id" element={<ProductDetails />} />
-            <Route path="/shops/:id" element={<ShopProfile />} />
-            <Route path="/cart" element={<CartPage />} />
+            {/* กำหนดเส้นทางทั้งหมด */}
+            <Routes>
+              {/* หน้าที่ทุกคนเข้าได้ */}
+              <Route path="/" element={<Home />} />
+              <Route path="/login" element={<Login />} />
+              <Route path="/register" element={<Register />} />
 
-            {/* หน้าที่ต้อง login ก่อน */}
-            <Route path="/checkout" element={
-              <ProtectedRoute>
-                <Checkout />
-              </ProtectedRoute>
-            } />
+              {/* TODO (ฟลุ๊ค - Frontend): หน้าที่เพิ่งเพิ่มเข้าไปตามเอกสาร */}
+              <Route path="/products" element={<ProductsSearch />} />
+              <Route path="/products/:id" element={<ProductDetails />} />
+              <Route path="/shops/:id" element={<ShopProfile />} />
+              <Route path="/cart" element={<CartPage />} />
+              <Route path="/my-orders" element={
+                <ProtectedRoute>
+                  <MyOrders />
+                </ProtectedRoute>
+              } />
 
-            {/* หน้าเฉพาะ vendor เท่านั้น */}
-            <Route path="/vendor" element={
-              <ProtectedRoute allowedRoles={["vendor"]}>
-                <VendorDashboard />
-              </ProtectedRoute>
-            } />
+              {/* หน้าที่ต้อง login ก่อน */}
+              <Route path="/checkout" element={
+                <ProtectedRoute>
+                  <Checkout />
+                </ProtectedRoute>
+              } />
 
-            {/* หน้าเฉพาะ admin เท่านั้น */}
-            <Route path="/admin" element={
-              <ProtectedRoute allowedRoles={["admin"]}>
-                <AdminPanel />
-              </ProtectedRoute>
-            } />
-          </Routes>
-        </CartProvider>
-      </AuthProvider>
+              {/* หน้าเฉพาะ vendor เท่านั้น */}
+              <Route path="/vendor" element={
+                <ProtectedRoute allowedRoles={["vendor"]}>
+                  <VendorDashboard />
+                </ProtectedRoute>
+              } />
+
+              {/* หน้าเฉพาะ admin เท่านั้น */}
+              <Route path="/admin" element={
+                <ProtectedRoute allowedRoles={["admin"]}>
+                  <AdminPanel />
+                </ProtectedRoute>
+              } />
+            </Routes>
+          </CartProvider>
+        </AuthProvider>
+      </LanguageProvider>
     </BrowserRouter>
   );
 }

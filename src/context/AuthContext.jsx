@@ -18,54 +18,61 @@ export function AuthProvider({ children }) {
   }, []);
 
   // ฟังก์ชัน Login
-  // TODO: เปลี่ยนเป็นเรียก API จริง เช่น fetch("http://localhost:5000/api/auth/login", ...)
-  const login = (email, password) => {
-    return new Promise((resolve) => {
-      setTimeout(() => {
-        // จำลอง role จากอีเมล (ภายหลังเปลี่ยนเป็นข้อมูลจาก API)
-        let role = "customer";
-        if (email.toLowerCase().includes("vendor")) role = "vendor";
-        else if (email.toLowerCase().includes("admin")) role = "admin";
+  const login = async (email, password) => {
+    try {
+      const res = await fetch(`${import.meta.env.VITE_API_URL}/auth/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
 
-        const userData = {
-          email,
-          role,
-          token: "fake-jwt-token-" + Date.now(),
-          name: email.split("@")[0],
-        };
+      const data = await res.json();
 
-        setUser(userData);
-        localStorage.setItem("vendorhub_user", JSON.stringify(userData));
-        localStorage.setItem("vendorhub_token", userData.token);
-        localStorage.setItem("vendorhub_role", userData.role);
+      if (!res.ok) {
+        throw new Error(data.message || "เข้าสู่ระบบไม่สำเร็จ");
+      }
 
-        console.log("✅ Login สำเร็จ:", userData);
-        resolve(userData);
-      }, 1200);
-    });
+      const userData = {
+        id: data._id,
+        email: data.email,
+        role: data.role,
+        token: data.token,
+        name: data.username,
+      };
+
+      setUser(userData);
+      localStorage.setItem("vendorhub_user", JSON.stringify(userData));
+      localStorage.setItem("vendorhub_token", userData.token);
+      localStorage.setItem("vendorhub_role", userData.role);
+
+      console.log("✅ Login สำเร็จ:", userData);
+      return userData;
+    } catch (err) {
+      console.error("❌ Login error:", err);
+      throw err;
+    }
   };
 
-  // ฟังก์ชัน Register (สมัครสมาชิก)
   const register = async (name, email, password, role = "customer") => {
     try {
-      const res = await fetch("http://localhost:5000/api/users", {
+      const res = await fetch(`${import.meta.env.VITE_API_URL}/auth/register`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ username: name, email, password, role })
       });
       
+      const data = await res.json();
+
       if (!res.ok) {
-        throw new Error("Failed to register");
+        throw new Error(data.message || "สมัครสมาชิกไม่สำเร็จ");
       }
       
-      const savedUser = await res.json();
-      
       const userData = {
-        name: savedUser.username,
-        email: savedUser.email,
-        role: savedUser.role,
-        id: savedUser._id,
-        token: "fake-jwt-token-" + Date.now(),
+        name: data.username,
+        email: data.email,
+        role: data.role,
+        id: data._id,
+        token: data.token,
       };
 
       setUser(userData);
@@ -76,7 +83,7 @@ export function AuthProvider({ children }) {
       console.log("✅ สมัครสมาชิกและบันทึกลงฐานข้อมูลสำเร็จ:", userData);
       return userData;
     } catch (err) {
-      console.error("❌ สมัครสมาชิกล้มเหลว:", err);
+      console.error("❌ Register error:", err);
       throw err;
     }
   };

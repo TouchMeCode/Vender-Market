@@ -43,4 +43,14 @@ const userSchema = new mongoose.Schema({
     timestamps: true // สร้าง createdAt และ updatedAt ให้อัตโนมัติ
 });
 
+// ก่อนบันทึกข้อมูล (Save) ให้เช็คว่ารหัสผ่านถูกแก้ไหม ถ้าใช่ให้ Hash ก่อนลง DB
+userSchema.pre('save', async function (next) {
+    if (!this.isModified('password')) {
+        next();
+    }
+    const bcrypt = require('bcryptjs');
+    const salt = await bcrypt.genSalt(10);
+    this.password = await bcrypt.hash(this.password, salt);
+});
+
 module.exports = mongoose.model('User', userSchema);
