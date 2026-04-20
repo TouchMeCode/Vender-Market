@@ -34,9 +34,9 @@ router.post('/', protect, async (req, res) => {
 
         const createdDispute = await dispute.save();
 
-        // แจ้งเตือนแอดมินและร้านค้า (ถ้าแอดมินเปิดแผง Dashboard อยู่)
-        if (req.io) {
-            req.io.emit('dispute_update', { type: 'new_dispute', id: createdDispute._id });
+        // แจ้งเตือนแอดมินและร้านค้าผ่าน Pusher
+        if (req.triggerEvent) {
+            req.triggerEvent('disputes', 'dispute_update', { type: 'new_dispute', id: createdDispute._id });
         }
 
         res.status(201).json(createdDispute);
@@ -99,8 +99,8 @@ router.post('/:id/messages', protect, async (req, res) => {
         dispute.messages.push(newMessage);
         await dispute.save();
 
-        if (req.io) {
-            req.io.emit('new_dispute_message', { disputeId: dispute._id, message: newMessage });
+        if (req.triggerEvent) {
+            req.triggerEvent(`dispute-${dispute._id}`, 'new_dispute_message', { disputeId: dispute._id, message: newMessage });
         }
 
         res.status(201).json(newMessage);
@@ -119,8 +119,9 @@ router.patch('/:id/status', protect, async (req, res) => {
         dispute.status = status;
         await dispute.save();
 
-        if (req.io) {
-            req.io.emit('dispute_update', { type: 'status_change', id: dispute._id, status });
+        if (req.triggerEvent) {
+            req.triggerEvent('disputes', 'dispute_update', { type: 'status_change', id: dispute._id, status });
+            req.triggerEvent(`dispute-${dispute._id}`, 'status_change', { id: dispute._id, status });
         }
 
         res.json(dispute);

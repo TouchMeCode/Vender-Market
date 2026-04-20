@@ -52,7 +52,21 @@ const productSchema = new mongoose.Schema({
     ],
     // คะแนนเฉลี่ย (เพื่อให้ดึงมาแสดงหน้าแรกได้เร็วขึ้น)
     numReviews: { type: Number, default: 0 },
-    avgRating: { type: Number, default: 0 }
+    avgRating: { type: Number, default: 0 },
+
+    // [Elite Phase G] Advanced Multi-Variants
+    // เช่น ["Color", "Size"]
+    attributes: [String],
+    // รายละเอียดปลีกย่อยในแต่ละตัวเลือก
+    variants: [
+        {
+            // จับคู่ Key-Value เช่น { "Color": "Red", "Size": "XL" }
+            values: Object,
+            sku: { type: String, unique: false },
+            price: { type: Number, required: true },
+            stock: { type: Number, default: 0 }
+        }
+    ]
 }, { 
     timestamps: true 
 });

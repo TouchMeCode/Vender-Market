@@ -10,10 +10,25 @@ export default function CartPage() {
   // Group items by vendor if vendor information is available
   const groupedItems = items.reduce((acc, item) => {
     const vendorName = item.vendor?.username || 'General Vendor';
-    if (!acc[vendorName]) acc[vendorName] = [];
-    acc[vendorName].push(item);
+    if (!acc[vendorName]) acc[acc.length] = { name: vendorName, items: [] };
+    
+    // Find the vendor group index
+    let vendorIndex = acc.findIndex(g => g.name === vendorName);
+    if (vendorIndex === -1) {
+        acc.push({ name: vendorName, items: [item] });
+    } else {
+        acc[vendorIndex].items.push(item);
+    }
     return acc;
-  }, {});
+  }, []);
+
+  // Simplified grouping fix
+  const vendorsMap = {};
+  items.forEach(item => {
+    const vName = item.vendor?.username || 'General Vendor';
+    if (!vendorsMap[vName]) vendorsMap[vName] = [];
+    vendorsMap[vName].push(item);
+  });
 
   if (items.length === 0) {
     return (
@@ -42,31 +57,40 @@ export default function CartPage() {
 
       <div className="checkout-layout">
         <div className="animate-fade-in">
-          {Object.entries(groupedItems).map(([vendor, vendorItems], idx) => (
+          {Object.entries(vendorsMap).map(([vendor, vendorItems], idx) => (
             <div key={vendor} className="card" style={{ marginBottom: '24px', animationDelay: `${idx * 0.1}s` }}>
-              <div className="card-header" style={{ background: 'var(--bg)', padding: '12px 24px' }}>
+              <div className="card-header" style={{ background: 'var(--bg)', padding: '12px 24px', borderBottom: '1px solid #f1f5f9' }}>
                 <h3 style={{ fontSize: '1rem', display: 'flex', alignItems: 'center', gap: '8px', margin: 0 }}>
                   <span style={{ fontSize: '1.2rem' }}>🏪</span> {vendor}
                 </h3>
               </div>
               <div className="cart-items-list" style={{ padding: '0 16px' }}>
                 {vendorItems.map((item) => (
-                  <div key={item.id} className="cart-item" style={{ padding: '16px 8px' }}>
-                    <img src={item.image} alt={item.name} className="cart-item-image" style={{ width: '80px', height: '80px' }} />
+                  <div key={item.id + JSON.stringify(item.selectedVariant)} className="cart-item" style={{ padding: '16px 8px', borderBottom: '1px solid #f8fafc' }}>
+                    <img src={item.image} alt={item.name} className="cart-item-image" style={{ width: '80px', height: '80px', borderRadius: '8px', objectFit: 'cover' }} />
                     <div className="cart-item-info">
                       <h4 style={{ fontSize: '1.1rem', marginBottom: '4px' }}>{item.name}</h4>
+                      {item.selectedVariant && (
+                        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '8px' }}>
+                          {Object.entries(item.selectedVariant).map(([k, v]) => (
+                            <span key={k} style={{ fontSize: '0.7rem', padding: '2px 8px', background: '#f1f5f9', borderRadius: '4px', color: '#64748b', fontWeight: 600 }}>
+                              {k}: {v}
+                            </span>
+                          ))}
+                        </div>
+                      )}
                       <p className="cart-item-price" style={{ color: 'var(--teal)', fontWeight: 'bold' }}>{formatPrice(item.price)}</p>
                     </div>
                     <div className="cart-item-actions">
                       <div className="qty-control">
-                        <button className="qty-btn" onClick={() => updateQty(item.id, item.qty - 1)}>−</button>
+                        <button className="qty-btn" onClick={() => updateQty(item.id, item.qty - 1, item.selectedVariant)}>−</button>
                         <span className="qty-value">{item.qty}</span>
-                        <button className="qty-btn" onClick={() => updateQty(item.id, item.qty + 1)}>+</button>
+                        <button className="qty-btn" onClick={() => updateQty(item.id, item.qty + 1, item.selectedVariant)}>+</button>
                       </div>
                       <span className="cart-item-subtotal" style={{ fontWeight: '600', minWidth: '80px', textAlign: 'right' }}>
                         {formatPrice(item.price * item.qty)}
                       </span>
-                      <button className="btn-icon btn-delete" onClick={() => removeFromCart(item.id)} title="Remove item">✕</button>
+                      <button className="btn-icon btn-delete" onClick={() => removeFromCart(item.id, item.selectedVariant)} title="Remove item">✕</button>
                     </div>
                   </div>
                 ))}

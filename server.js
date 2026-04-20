@@ -64,26 +64,16 @@ app.get('/', (req, res) => {
 // เริ่มต้นเปิดเซิร์ฟเวอร์
 const http = require('http');
 const server = http.createServer(app);
-const { Server } = require("socket.io");
+const pusher = require('./utils/pusher');
 
-const io = new Server(server, {
-  cors: {
-    origin: "*",
-    methods: ["GET", "POST"]
-  }
-});
-
-// ส่งต่อ io object ไปยัง routes ต่างๆ ผ่าน req
+// ส่งต่อ pusher object ไปยัง routes ต่างๆ ผ่าน req แทน io (Vercel Compatibility)
 app.use((req, res, next) => {
-  req.io = io;
+  req.pusher = pusher;
+  // เพื่อความเป๊ะ: สร้าง function trigger ที่ใช้งานง่าย
+  req.triggerEvent = (channel, event, data) => {
+    pusher.trigger(channel, event, data).catch(err => console.error("Pusher Trigger Error:", err));
+  };
   next();
-});
-
-io.on('connection', (socket) => {
-  console.log('⚡ User connected:', socket.id);
-  socket.on('disconnect', () => {
-    console.log('❌ User disconnected');
-  });
 });
 
 const PORT = process.env.PORT || 5000;

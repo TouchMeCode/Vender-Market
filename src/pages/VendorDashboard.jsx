@@ -1,5 +1,6 @@
+import React, { useState, useEffect } from 'react';
 import { useSettings } from "../context/SettingsContext";
-import socket from "../utils/socket";
+import pusher from "../pusher";
 import { 
   ShoppingBag, LayoutDashboard, Truck, Settings as SettingsIcon,
   ChevronLeft, ChevronRight, TrendingUp, Package, 
@@ -17,13 +18,19 @@ export default function VendorDashboard() {
   useEffect(() => {
     fetchData();
 
-    // [Elite Real-Time] Refresh on new activity
-    socket.on('new_order', () => fetchData());
-    socket.on('order_update', () => fetchData());
+    // [Elite Phase F] Subscribe to Pusher Channels
+    const ordersChannel = pusher.subscribe('orders');
+
+    ordersChannel.bind('new_order', (data) => {
+      console.log("New order for vendor via Pusher:", data);
+      fetchData();
+    });
+
+    ordersChannel.bind('order_update', () => fetchData());
 
     return () => {
-      socket.off('new_order');
-      socket.off('order_update');
+      ordersChannel.unbind_all();
+      ordersChannel.unsubscribe();
     };
   }, []);
 
@@ -102,14 +109,18 @@ export default function VendorDashboard() {
     }
   };
 
-  const handleAddProduct = async () => {
+  // [Elite Phase G] Advanced Form State
+  const [isAddingProduct, setIsAddingProduct] = useState(false);
+  const [newProduct, setNewProduct] = useState({
+    name: '',
+    price: 0,
+    description: '',
+    attributes: [], // ["Color", "Size"]
+    variants: [] // [{ values: { Color: 'Red', Size: 'XL' }, price: 100, stock: 10 }]
+  });
+
+  const handleAddProductSubmit = async () => {
     try {
-      const name = prompt(t('product_name') || "Enter product name:");
-      if (!name) return;
-      const price = prompt(t('product_price') || "Enter price:", "1500");
-      if (!price) return;
-      const desc = prompt(t('product_desc') || "Enter description:", "Premium item");
-      
       const token = localStorage.getItem("vendorhub_token");
       const res = await fetch(`${import.meta.env.VITE_API_URL}/products`, {
         method: 'POST',
@@ -117,17 +128,16 @@ export default function VendorDashboard() {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}` 
         },
-        body: JSON.stringify({ 
-          name, 
-          price: Number(price), 
-          description: desc || "Elite Product",
-          stock: 10,
-          images: ['https://images.unsplash.com/photo-1523381210434-271e8be1f52b?q=80&w=2670&auto=format&fit=crop']
+        body: JSON.stringify({
+            ...newProduct,
+            stock: newProduct.variants.length > 0 ? newProduct.variants.reduce((sum, v) => sum + v.stock, 0) : 10,
+            images: ['https://images.unsplash.com/photo-1523275335684-37898b6baf30?q=80&w=2599&auto=format&fit=crop']
         })
       });
       
       if (res.ok) {
         alert(t('add_success') || "Product added successfully! 🌍");
+        setIsAddingProduct(false);
         fetchData();
       } else {
         throw new Error("Failed to add product");
@@ -135,6 +145,15 @@ export default function VendorDashboard() {
     } catch (err) {
       alert(t('add_failed') || "Failed to add product.");
     }
+  };
+
+  const addVariantRow = () => {
+      const initialValues = {};
+      newProduct.attributes.forEach(attr => initialValues[attr] = '');
+      setNewProduct({
+          ...newProduct,
+          variants: [...newProduct.variants, { values: initialValues, price: newProduct.price || 0, stock: 10 }]
+      });
   };
 
   if (loading) return <div className="loading-spinner"></div>;
@@ -270,8 +289,96 @@ export default function VendorDashboard() {
           <div className="card" style={{ padding: '40px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '24px' }}>
               <h3>{t('my_collection')}</h3>
-              <button className="btn btn-primary btn-sm" onClick={handleAddProduct}>{t('add_design') || "+ Add Design"}</button>
+              <button className="btn btn-primary btn-sm" onClick={() => setIsAddingProduct(true)}>{t('add_design') || "+ Add Design"}</button>
             </div>
+
+            {isAddingProduct && (
+                <div className="card" style={{ marginBottom: '32px', padding: '30px', background: '#f8fafc', border: '1px solid var(--teal)' }}>
+                    <h4 style={{ marginBottom: '20px' }}>Elite Product Creator (Variants Enabled)</h4>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', marginBottom: '16px' }}>
+                        <div className="form-group">
+                            <label>Design Name</label>
+                            <input type="text" className="form-control" value={newProduct.name} onChange={e => setNewProduct({...newProduct, name: e.target.value})} />
+                        </div>
+                        <div className="form-group">
+                            <label>Base Price ({language === 'th' ? '฿' : '$'})</label>
+                            <input type="number" className="form-control" value={newProduct.price} onChange={e => setNewProduct({...newProduct, price: Number(e.target.value)})} />
+                        </div>
+                    </div>
+                    <div className="form-group" style={{ marginBottom: '20px' }}>
+                        <label>Description</label>
+                        <textarea className="form-control" value={newProduct.description} onChange={e => setNewProduct({...newProduct, description: e.target.value})} rows="3"></textarea>
+                    </div>
+
+                    <div style={{ marginBottom: '20px', padding: '20px', background: 'white', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+                            <h5 style={{ margin: 0 }}>Inventory Attributes</h5>
+                            <button className="btn btn-sm btn-outline" onClick={() => {
+                                const attr = prompt("Enter attribute (e.g. Color, Size, Style):");
+                                if (attr) setNewProduct({...newProduct, attributes: [...newProduct.attributes, attr]});
+                            }}>+ Add Attribute</button>
+                        </div>
+                        <div style={{ display: 'flex', gap: '10px' }}>
+                            {newProduct.attributes.map(a => (
+                                <span key={a} className="badge badge-teal" style={{ padding: '6px 12px' }}>{a}</span>
+                            ))}
+                        </div>
+                    </div>
+
+                    {newProduct.attributes.length > 0 && (
+                        <div style={{ marginBottom: '20px' }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '10px' }}>
+                                <h5>Active Variants</h5>
+                                <button className="btn btn-sm btn-secondary" onClick={addVariantRow}>+ Add SKU Row</button>
+                            </div>
+                            <table className="table">
+                                <thead>
+                                    <tr>
+                                        {newProduct.attributes.map(a => <th key={a}>{a}</th>)}
+                                        <th>Price</th>
+                                        <th>Stock</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {newProduct.variants.map((v, vIdx) => (
+                                        <tr key={vIdx}>
+                                            {newProduct.attributes.map(a => (
+                                                <td key={a}>
+                                                    <input 
+                                                        type="text" 
+                                                        style={{ width: '80px', padding: '4px' }}
+                                                        value={v.values[a]} 
+                                                        onChange={e => {
+                                                            const updated = [...newProduct.variants];
+                                                            updated[vIdx].values[a] = e.target.value;
+                                                            setNewProduct({...newProduct, variants: updated});
+                                                        }}
+                                                    />
+                                                </td>
+                                            ))}
+                                            <td><input type="number" style={{ width: '80px', padding: '4px' }} value={v.price} onChange={e => {
+                                                 const updated = [...newProduct.variants];
+                                                 updated[vIdx].price = Number(e.target.value);
+                                                 setNewProduct({...newProduct, variants: updated});
+                                            }} /></td>
+                                            <td><input type="number" style={{ width: '60px', padding: '4px' }} value={v.stock} onChange={e => {
+                                                 const updated = [...newProduct.variants];
+                                                 updated[vIdx].stock = Number(e.target.value);
+                                                 setNewProduct({...newProduct, variants: updated});
+                                            }} /></td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    )}
+
+                    <div style={{ display: 'flex', gap: '12px' }}>
+                        <button className="btn btn-teal" onClick={handleAddProductSubmit} style={{ flex: 1 }}>Publish Design</button>
+                        <button className="btn btn-secondary" onClick={() => setIsAddingProduct(false)}>Cancel</button>
+                    </div>
+                </div>
+            )}
             <div className="product-grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))' }}>
               {Array.isArray(products) && products.map(p => (
                 <div key={p._id} className="analytics-card" style={{ padding: '12px' }}>

@@ -13,6 +13,8 @@ export default function ProductDetails() {
   const { addToCart } = useCart();
   const { toasts, addToast } = useToast();
   const { t, formatPrice, language } = useSettings();
+  const [selectedAttributes, setSelectedAttributes] = useState({});
+  const [currentVariant, setCurrentVariant] = useState(null);
 
   useEffect(() => {
     setLoading(true);
@@ -24,6 +26,15 @@ export default function ProductDetails() {
       })
       .then(data => {
         setProduct(data);
+        // [Elite Phase G] Initialize default selection
+        if (data.attributes && data.attributes.length > 0) {
+            const initial = {};
+            data.attributes.forEach(attr => {
+                const firstVal = data.variants.length > 0 ? data.variants[0].values[attr] : null;
+                if (firstVal) initial[attr] = firstVal;
+            });
+            setSelectedAttributes(initial);
+        }
       })
       .catch(err => {
         console.error(err);
@@ -32,14 +43,32 @@ export default function ProductDetails() {
       .finally(() => setLoading(false));
   }, [id, language, addToast]);
 
+  // [Elite Phase G] Update current variant when selection changes
+  useEffect(() => {
+     if (product && product.variants) {
+         const match = product.variants.find(v => 
+             JSON.stringify(v.values) === JSON.stringify(selectedAttributes)
+         );
+         setCurrentVariant(match);
+     }
+  }, [selectedAttributes, product]);
+
+  const handleAttributeSelect = (attr, val) => {
+      setSelectedAttributes(prev => ({ ...prev, [attr]: val }));
+  };
+
   const handleAddToCart = () => {
     addToCart({
       id: product._id,
       name: product.name,
-      price: product.price,
+      price: currentVariant ? currentVariant.price : product.price,
+      selectedVariant: currentVariant ? currentVariant.values : null,
       image: product.images?.[0] || 'https://via.placeholder.com/300'
     });
-    addToast(`"${product.name}" ${language === 'th' ? 'เพิ่มลงตะกร้าแล้ว!' : 'added to cart!'}`);
+    const msg = currentVariant 
+        ? `"${product.name} (${Object.values(currentVariant.values).join(', ')})"`
+        : `"${product.name}"`;
+    addToast(`${msg} ${language === 'th' ? 'เพิ่มลงตะกร้าแล้ว!' : 'added to cart!'}`);
   };
 
   return (
@@ -81,8 +110,37 @@ export default function ProductDetails() {
               </div>
               <h1 style={{ fontSize: '2.4rem', fontWeight: '800', marginBottom: '8px', letterSpacing: '-0.02em' }}>{product.name}</h1>
               <div style={{ fontSize: '2rem', fontWeight: 'bold', color: 'var(--text)', marginBottom: '24px' }}>
-                {formatPrice(product.price)}
+                {formatPrice(currentVariant ? currentVariant.price : product.price)}
               </div>
+
+              {/* [Elite Phase G] Variant Selectors */}
+              {product.attributes && product.attributes.map(attr => (
+                  <div key={attr} style={{ marginBottom: '24px' }}>
+                      <p style={{ margin: '0 0 12px 0', fontWeight: 700, fontSize: '0.85rem', color: 'var(--text-secondary)', textTransform: 'uppercase' }}>
+                          Select {attr}:
+                      </p>
+                      <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                          {[...new Set(product.variants.map(v => v.values[attr]))].map(val => (
+                              <button
+                                  key={val}
+                                  onClick={() => handleAttributeSelect(attr, val)}
+                                  style={{
+                                      padding: '8px 20px',
+                                      borderRadius: '8px',
+                                      border: selectedAttributes[attr] === val ? '2px solid var(--teal)' : '1px solid #e2e8f0',
+                                      background: selectedAttributes[attr] === val ? 'var(--teal-light)' : 'white',
+                                      color: selectedAttributes[attr] === val ? 'var(--teal)' : 'var(--text)',
+                                      fontWeight: selectedAttributes[attr] === val ? 800 : 500,
+                                      cursor: 'pointer',
+                                      transition: 'all 0.2s'
+                                  }}
+                              >
+                                  {val}
+                              </button>
+                          ))}
+                      </div>
+                  </div>
+              ))}
               
               <p style={{ fontSize: '1rem', color: 'var(--text-secondary)', lineHeight: '1.6', marginBottom: '32px' }}>
                 {product.description}
@@ -103,19 +161,21 @@ export default function ProductDetails() {
               </div>
 
               <div style={{ marginTop: 'auto', paddingTop: '20px', borderTop: '1px solid var(--border)' }}>
-                <p style={{ color: product.stock > 0 ? 'var(--success)' : 'var(--danger)', marginBottom: '16px', fontWeight: '600', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <span style={{ width: '10px', height: '10px', borderRadius: '50%', background: product.stock > 0 ? 'var(--success)' : 'var(--danger)', display: 'inline-block' }}></span>
-                  {product.stock > 0 ? `${product.stock} units in global stock` : 'Out of stock'}
+                <p style={{ color: (currentVariant ? currentVariant.stock : product.stock) > 0 ? 'var(--success)' : 'var(--danger)', marginBottom: '16px', fontWeight: '600', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <span style={{ width: '10px', height: '10px', borderRadius: '50%', background: (currentVariant ? currentVariant.stock : product.stock) > 0 ? 'var(--success)' : 'var(--danger)', display: 'inline-block' }}></span>
+                  {(currentVariant ? currentVariant.stock : product.stock) > 0 
+                    ? `${currentVariant ? currentVariant.stock : product.stock} units currently available` 
+                    : 'Out of stock'}
                 </p>
 
                 <div style={{ display: 'flex', gap: '16px' }}>
                   <button 
                     className="btn btn-teal btn-lg" 
                     onClick={handleAddToCart} 
-                    disabled={product.stock === 0}
+                    disabled={(currentVariant ? currentVariant.stock : product.stock) === 0}
                     style={{ flex: 2, height: '60px', fontWeight: 800 }}
                   >
-                    {product.stock > 0 ? `🛒 ${t('add_to_cart') || 'Add to Cart'}` : 'Out of Stock'}
+                    {(currentVariant ? currentVariant.stock : product.stock) > 0 ? `🛒 ${t('add_to_cart') || 'Add to Cart'}` : 'Out of Stock'}
                   </button>
                   <button className="btn btn-secondary btn-lg" onClick={() => navigate(-1)} style={{ flex: 1 }}>
                     {language === 'th' ? 'กลับ' : 'Back'}

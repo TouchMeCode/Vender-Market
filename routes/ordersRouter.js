@@ -61,20 +61,35 @@ router.post('/', protect, async (req, res) => {
 
         const createdOrder = await order.save();
 
-        // [Elite Real-Time] Broadcast order to Admin & Vendor
-        if (req.io) {
-            req.io.emit('new_order', {
+        // [Elite Phase F] Broadcast order to Admin & Vendor via Pusher
+        if (req.triggerEvent) {
+            req.triggerEvent('orders', 'new_order', {
                 orderId: createdOrder._id,
                 totalPrice: createdOrder.totalPrice,
                 currency: createdOrder.currency
             });
         }
 
-        // [Senior Logic] อัปเดตสต็อกสินค้าทันทีที่เซิร์ฟเวอร์
+        // [Elite Phase G] อัปเดตสต็อกสินค้า (รองรับ Variants)
         for (const item of orderItems) {
-            await Product.findByIdAndUpdate(item.product, {
-                $inc: { stock: -item.quantity }
-            });
+            const productToUpdate = await Product.findById(item.product);
+            if (!productToUpdate) continue;
+
+            if (item.selectedVariant) {
+                // ค้นหา Variant ที่ตรงกับที่ลูกค้าเลือก
+                const variantIndex = productToUpdate.variants.findIndex(v => {
+                    // เปรียบเทียบ values (เช่น { Color: 'Red' })
+                    return JSON.stringify(v.values) === JSON.stringify(item.selectedVariant);
+                });
+
+                if (variantIndex !== -1) {
+                    productToUpdate.variants[variantIndex].stock -= item.quantity;
+                }
+            }
+            
+            // ลดสต็อกรวมของสินค้า (Global Stock)
+            productToUpdate.stock -= item.quantity;
+            await productToUpdate.save();
         }
 
         res.status(201).json(createdOrder);
@@ -127,8 +142,8 @@ router.patch('/:id/status', protect, authorize('admin'), async (req, res) => {
 
         const updatedOrder = await order.save();
 
-        if (req.io) {
-            req.io.emit('order_update', {
+        if (req.triggerEvent) {
+            req.triggerEvent('orders', 'order_update', {
                 orderId: req.params.id,
                 isPaid: updatedOrder.isPaid,
                 isDelivered: updatedOrder.isDelivered
@@ -173,8 +188,8 @@ router.patch('/:id/vendor-status', protect, authorize('vendor'), async (req, res
 
         const updatedOrder = await order.save();
         
-        if (req.io) {
-            req.io.emit('order_update', {
+        if (req.triggerEvent) {
+            req.triggerEvent('orders', 'order_update', {
                 orderId: req.params.id,
                 isDelivered: updatedOrder.isDelivered,
                 tracking: updatedOrder.tracking

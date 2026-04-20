@@ -1,5 +1,5 @@
 import { useSettings } from "../context/SettingsContext";
-import socket from "../utils/socket";
+import pusher from "../pusher";
 import { 
   BarChart3, Users, Package, ShoppingCart, 
   ChevronLeft, ChevronRight, CheckCircle, Clock,
@@ -20,20 +20,25 @@ export default function AdminPanel() {
   useEffect(() => {
     fetchData();
 
-    // [Elite Real-Time] Listen for new orders
-    socket.on('new_order', (data) => {
-      console.log("Real-time order received:", data);
-      fetchData(); // Simplified: Refetch all for consistency
+    fetchData();
+
+    // [Elite Phase F] Subscribe to Pusher Channels
+    const ordersChannel = pusher.subscribe('orders');
+    const disputesChannel = pusher.subscribe('disputes');
+
+    ordersChannel.bind('new_order', (data) => {
+      console.log("Real-time order received via Pusher:", data);
+      fetchData();
     });
 
-    socket.on('order_update', () => fetchData());
-    
-    socket.on('dispute_update', () => fetchData());
+    ordersChannel.bind('order_update', () => fetchData());
+    disputesChannel.bind('dispute_update', () => fetchData());
 
     return () => {
-      socket.off('new_order');
-      socket.off('order_update');
-      socket.off('dispute_update');
+      ordersChannel.unbind_all();
+      ordersChannel.unsubscribe();
+      disputesChannel.unbind_all();
+      disputesChannel.unsubscribe();
     };
   }, []);
 

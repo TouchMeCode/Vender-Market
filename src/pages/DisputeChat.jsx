@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useSettings } from '../context/SettingsContext';
 import { useAuth } from '../context/AuthContext';
-import socket from '../socket';
+import pusher from '../pusher';
 import { Send, AlertCircle, Shield, Gavel, ArrowLeft, MoreVertical } from 'lucide-react';
 import Spinner from '../components/Spinner';
 
@@ -19,24 +19,30 @@ export default function DisputeChat() {
     useEffect(() => {
         fetchDispute();
 
-        // Socket listeners
-        socket.on('new_dispute_message', (data) => {
-            if (data.disputeId === id) {
-                setDispute(prev => ({
-                    ...prev,
-                    messages: [...prev.messages, data.message]
-                }));
-            }
+    useEffect(() => {
+        fetchDispute();
+
+        // [Elite Phase F] Pusher Channel Subscription
+        const channel = pusher.subscribe(`dispute-${id}`);
+
+        channel.bind('new_dispute_message', (data) => {
+            console.log("New message via Pusher:", data);
+            setDispute(prev => ({
+                ...prev,
+                messages: [...prev.messages, data.message]
+            }));
         });
 
-        socket.on('dispute_update', (data) => {
-            if (data.id === id) fetchDispute();
+        channel.bind('status_change', (data) => {
+            console.log("Status update via Pusher:", data);
+            fetchDispute();
         });
 
         return () => {
-            socket.off('new_dispute_message');
-            socket.off('dispute_update');
+            channel.unbind_all();
+            channel.unsubscribe();
         };
+    }, [id]);
     }, [id]);
 
     useEffect(() => {

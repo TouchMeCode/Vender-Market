@@ -44,7 +44,8 @@ export default function Checkout() {
             product: item.id || item._id,
             name: item.name,
             quantity: item.qty || item.quantity,
-            price: item.price
+            price: item.price,
+            selectedVariant: item.selectedVariant || null
           })),
           shippingAddress: {
             address: address.street,
@@ -248,9 +249,18 @@ export default function Checkout() {
                 <h3 style={{ marginBottom: '24px', fontWeight: 800 }}>Order Summary</h3>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                   {cart.map(item => (
-                    <div key={item.id || item._id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem' }}>
-                      <span style={{ color: '#475569' }}>{item.name} x{item.qty || item.quantity}</span>
-                      <span style={{ fontWeight: 600 }}>{formatPrice(item.price * (item.qty || item.quantity))}</span>
+                    <div key={item.id + JSON.stringify(item.selectedVariant)} style={{ display: 'flex', flexDirection: 'column', gap: '4px', borderBottom: '1px solid #f1f5f9', paddingBottom: '12px' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem' }}>
+                        <span style={{ color: '#475569', fontWeight: 700 }}>{item.name} x{item.qty || item.quantity}</span>
+                        <span style={{ fontWeight: 600 }}>{formatPrice(item.price * (item.qty || item.quantity))}</span>
+                      </div>
+                      {item.selectedVariant && (
+                        <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
+                          {Object.entries(item.selectedVariant).map(([k, v]) => (
+                            <span key={k} style={{ fontSize: '0.65rem', color: '#94a3b8' }}>{k}: {v}</span>
+                          ))}
+                        </div>
+                      )}
                     </div>
                   ))}
                   <div className="divider" style={{ margin: '8px 0', borderTop: '2px dashed #cbd5e1' }}></div>

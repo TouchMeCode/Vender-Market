@@ -18,11 +18,18 @@ export function CartProvider({ children }) {
 
   const addToCart = (product) => {
     setItems((prev) => {
-      const existing = prev.find((item) => item.id === product.id);
+      // [Elite Phase G] ตรวจสอบความซ้ำโดยพิจารณาจาก ID และ Variant ที่เลือก
+      const existing = prev.find((item) => 
+        item.id === product.id && 
+        JSON.stringify(item.selectedVariant) === JSON.stringify(product.selectedVariant)
+      );
+
       if (existing) {
         console.log(`🛒 Updated quantity: ${product.name} (${existing.qty + 1})`);
         return prev.map((item) =>
-          item.id === product.id ? { ...item, qty: item.qty + 1 } : item
+          (item.id === product.id && JSON.stringify(item.selectedVariant) === JSON.stringify(product.selectedVariant))
+            ? { ...item, qty: item.qty + 1 } 
+            : item
         );
       }
       console.log(`🛒 Added to cart: ${product.name}`);
@@ -30,18 +37,24 @@ export function CartProvider({ children }) {
     });
   };
 
-  const removeFromCart = (productId) => {
+  const removeFromCart = (productId, variant = null) => {
     setItems((prev) => {
-      const item = prev.find((i) => i.id === productId);
+      const item = prev.find((i) => i.id === productId && JSON.stringify(i.selectedVariant) === JSON.stringify(variant));
       if (item) console.log(`🗑️ Removed from cart: ${item.name}`);
-      return prev.filter((item) => item.id !== productId);
+      return prev.filter((item) => 
+        !(item.id === productId && JSON.stringify(item.selectedVariant) === JSON.stringify(variant))
+      );
     });
   };
 
-  const updateQty = (productId, qty) => {
-    if (qty <= 0) return removeFromCart(productId);
+  const updateQty = (productId, qty, variant = null) => {
+    if (qty <= 0) return removeFromCart(productId, variant);
     setItems((prev) =>
-      prev.map((item) => (item.id === productId ? { ...item, qty } : item))
+      prev.map((item) => (
+        (item.id === productId && JSON.stringify(item.selectedVariant) === JSON.stringify(variant))
+          ? { ...item, qty } 
+          : item
+      ))
     );
   };
 

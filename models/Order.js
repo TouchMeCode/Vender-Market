@@ -22,6 +22,11 @@ const orderSchema = new mongoose.Schema({
             quantity: { type: Number, required: true },
             // ราคา ณ ตอนที่ซื้อ
             price: { type: Number, required: true },
+            // [Elite Phase G] ข้อมูล Variant ที่เลือก
+            selectedVariant: {
+                type: Object, // { "Color": "Red", "Size": "XL" }
+                default: null
+            }
         }
     ],
     // ข้อมูลจัดส่ง
