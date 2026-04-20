@@ -61,7 +61,11 @@ export default function Navbar() {
                 {language === 'th' ? 'ออกจากระบบ' : 'Logout'}
               </button>
             </div>
-          ) : null}
+          ) : (
+            <button className="btn btn-teal btn-sm" onClick={() => navigate("/login")}>
+              {language === 'th' ? 'เข้าสู่ระบบ' : 'Sign In'}
+            </button>
+          )}
         </div>
       </div>
     </nav>
