@@ -7,7 +7,7 @@ import { Search, ShoppingCart, User, Globe, LogOut, Settings as SettingsIcon } f
 export default function Navbar() {
   const { user, logout } = useAuth();
   const { count } = useCart();
-  const { t, currency, language, changeLanguage } = useSettings();
+  const { t, currency, language, setLanguage, setCurrency } = useSettings();
   const navigate = useNavigate();
 
   const handleLogout = () => {
@@ -51,25 +51,41 @@ export default function Navbar() {
             <div className="hover-flyout" style={{
               position: 'absolute', top: '100%', right: '0', 
               background: 'white', border: '1px solid #e2e8f0', borderRadius: '12px',
-              boxShadow: '0 10px 25px rgba(0,0,0,0.1)', padding: '15px', width: '220px',
-              zIndex: 100, textAlign: 'left', marginTop: '10px'
+              boxShadow: '0 10px 25px rgba(0,0,0,0.1)', padding: '20px', width: '260px',
+              zIndex: 100, textAlign: 'left'
             }}>
-               <h4 style={{ margin: '0 0 10px 0', fontSize: '0.85rem', color: '#64748b' }}>{t('language_region') || 'Language / ภาษา / 语言'}</h4>
-               {LANGUAGES.map((lang) => (
-                  <label key={lang.code} style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '8px 0', cursor: 'pointer', transition: 'background 0.2s' }}>
-                    <input 
-                      type="radio" 
-                      name="global_lang_nav" 
-                      checked={language === lang.code}
-                      onChange={() => changeLanguage(lang.code)}
-                      style={{ cursor: 'pointer', accentColor: 'var(--teal)' }}
-                    />
-                    <span style={{ fontSize: '0.9rem', fontWeight: language === lang.code ? 700 : 400, color: 'var(--text-primary)' }}>{lang.name}</span>
-                  </label>
-               ))}
+               {/* Language Section */}
+               <h4 style={{ margin: '0 0 12px 0', fontSize: '0.85rem', color: '#64748b' }}>{t('language_region') || 'Language / ภาษา / 语言'}</h4>
+               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '20px' }}>
+                 {LANGUAGES.slice(0, 6).map((lang) => (
+                    <label key={lang.code} style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '4px 0', cursor: 'pointer' }}>
+                      <input 
+                        type="radio" 
+                        name="global_lang_nav" 
+                        checked={language === lang.code}
+                        onChange={() => setLanguage(lang.code)}
+                        style={{ cursor: 'pointer', accentColor: 'var(--teal)' }}
+                      />
+                      <span style={{ fontSize: '0.8rem', fontWeight: language === lang.code ? 700 : 400 }}>{lang.native}</span>
+                    </label>
+                 ))}
+               </div>
+
+               {/* Currency Section */}
+               <h4 style={{ margin: '0 0 12px 0', fontSize: '0.85rem', color: '#64748b' }}>{t('currency_settings') || 'Currency'}</h4>
+               <select 
+                 value={currency} 
+                 onChange={(e) => setCurrency(e.target.value)}
+                 style={{ width: '100%', padding: '8px', borderRadius: '8px', border: '1px solid #e2e8f0', fontSize: '0.85rem', outline: 'none', marginBottom: '15px' }}
+               >
+                 {CURRENCIES.map(curr => (
+                   <option key={curr.code} value={curr.code}>{curr.code} - {curr.symbol}</option>
+                 ))}
+               </select>
+
                <hr style={{ margin: '15px 0', border: 'none', borderTop: '1px solid #e2e8f0' }} />
-               <Link to="/settings" style={{ display: 'block', textAlign: 'center', fontSize: '0.8rem', color: 'var(--teal)', textDecoration: 'none', fontWeight: 700 }}>
-                 {t('manage_preferences') || 'Manage Preferences'}
+               <Link to="/settings" style={{ display: 'block', textAlign: 'center', fontSize: '0.8rem', color: 'var(--teal)', textDecoration: 'none', fontWeight: 800 }}>
+                 {t('manage_preferences') || 'Manage Account Preferences'}
                </Link>
             </div>
           </div>

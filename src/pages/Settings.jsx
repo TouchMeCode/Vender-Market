@@ -85,14 +85,15 @@ export default function Settings() {
           )}
 
           {/* Card 5: Language & Region */}
-          <div className="help-card" style={{ cursor: 'not-allowed', opacity: 0.7, background: 'white', padding: '24px', borderRadius: '16px', border: '1px solid #e2e8f0', display: 'flex', gap: '16px' }}>
+          <div className="help-card" onClick={() => navigate('/settings')} style={{ cursor: 'pointer', background: 'white', padding: '24px', borderRadius: '16px', border: '1px solid #e2e8f0', display: 'flex', gap: '16px', transition: 'all 0.2s', boxShadow: '0 4px 6px rgba(0,0,0,0.02)' }}>
             <div style={{ padding: '12px', background: '#f8fafc', borderRadius: '12px', color: '#64748b', height: 'fit-content' }}>
               <Globe size={28} />
             </div>
             <div style={{ flex: 1 }}>
               <h3 style={{ fontSize: '1.1rem', fontWeight: 800, margin: '0 0 6px 0', color: 'var(--text)' }}>{t('hub_language') || 'Language & Region'}</h3>
-              <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>{t('hub_lang_desc') || `Current: ${language.toUpperCase()}. Hover globe above to change.`}</p>
+              <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>{t('hub_lang_desc') || `Current: ${language.toUpperCase()}. Click to manage or hover globe above.`}</p>
             </div>
+            <ChevronRight style={{ color: '#cbd5e1', alignSelf: 'center' }} />
           </div>
 
           {/* Card 6: Security */}
