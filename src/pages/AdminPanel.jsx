@@ -11,6 +11,7 @@ export default function AdminPanel() {
   const { t, formatPrice, language } = useSettings();
   const [orders, setOrders] = useState([]);
   const [users, setUsers] = useState([]);
+  const [products, setProducts] = useState([]);
   const [activeTab, setActiveTab] = useState("analytics");
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -24,13 +25,15 @@ export default function AdminPanel() {
       const token = localStorage.getItem("vendorhub_token");
       const headers = { Authorization: `Bearer ${token}` };
       
-      const [ordersRes, usersRes] = await Promise.all([
+      const [ordersRes, usersRes, productsRes] = await Promise.all([
         fetch(`${import.meta.env.VITE_API_URL}/orders`, { headers }).then(r => r.json()),
-        fetch(`${import.meta.env.VITE_API_URL}/users`, { headers }).then(r => r.json())
+        fetch(`${import.meta.env.VITE_API_URL}/users`, { headers }).then(r => r.json()),
+        fetch(`${import.meta.env.VITE_API_URL}/products`).then(r => r.json())
       ]);
       
       setOrders(ordersRes);
       setUsers(usersRes);
+      setProducts(productsRes);
       setLoading(false);
     } catch (err) {
       console.error(err);
