@@ -44,9 +44,9 @@ export default function Home() {
         backgroundPosition: 'center',
         display: 'flex',
         alignItems: 'center',
-        padding: '0 5%'
+        padding: '0'
       }}>
-        <div style={{ color: 'white', maxWidth: '700px' }}>
+        <div className="container" style={{ color: 'white', maxWidth: '700px' }}>
           <div className="verified-trust-badge" style={{ marginBottom: '20px', background: 'rgba(20, 184, 166, 0.2)', border: '1px solid var(--teal)', color: 'white' }}>
             <Globe size={14} /> Global Trade Network Active
           </div>

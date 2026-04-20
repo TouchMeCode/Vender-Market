@@ -466,9 +466,15 @@ body {
    ========================================== */
 
 .page-container {
-  max-width: 1200px;
+  max-width: 1240px;
   margin: 0 auto;
-  padding: 32px 24px 64px;
+  padding: 40px 24px 80px;
+}
+
+.container {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 24px;
 }
 
 .page-header {
@@ -760,7 +766,7 @@ body {
 }
 
 .product-info {
-  padding: 12px 4px;
+  padding: 16px;
 }
 
 .product-name {
@@ -1563,7 +1569,7 @@ body {
    ========================================== */
 
 @media (max-width: 768px) {
-  .navbar-inner { padding: 0 16px; }
+  .navbar-inner { padding: 0 20px; }
 
   .navbar-top { height: 48px; }
 
@@ -1576,7 +1582,7 @@ body {
   .navbar-user { gap: 6px; }
   .user-email { display: none; }
 
-  .page-container { padding: 20px 16px 48px; }
+  .page-container { padding: 24px 20px 52px; }
   .page-title { font-size: 1.3rem; }
 
   .hero-section { height: 240px; }

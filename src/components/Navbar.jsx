@@ -19,7 +19,7 @@ export default function Navbar() {
 
   return (
     <nav className="navbar" style={{ position: 'sticky', top: 0, zIndex: 1000, background: 'rgba(255,255,255,0.95)', backdropFilter: 'blur(10px)', borderBottom: '1px solid #e2e8f0' }}>
-      <div className="navbar-inner" style={{ padding: '0 5%', height: '70px' }}>
+      <div className="navbar-inner" style={{ height: '70px' }}>
         
         {/* Brand Logo */}
         <Link to="/" className="navbar-brand" style={{ fontSize: '1.4rem', fontWeight: 900, display: 'flex', alignItems: 'center', gap: '8px' }}>
