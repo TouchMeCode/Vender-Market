@@ -79,9 +79,14 @@ app.get('/', (req, res) => {
 // เริ่มต้นเปิดเซิร์ฟเวอร์
 const http = require('http');
 const server = http.createServer(app);
-// 开始 HTTP server
-const PORT = process.env.PORT || 5000;
 
-server.listen(PORT, () => {
-    console.log(`🚀 Real-Time Server เปิดทำงานแล้วที่พอร์ต ${PORT}`);
-});
+// Export app for Vercel serverless environment
+module.exports = app;
+
+// เริ่ม HTTP server เฉพาะตอนรัน Local (Vercel จะใช้ module.exports แทน)
+if (process.env.NODE_ENV !== 'production') {
+    const PORT = process.env.PORT || 5000;
+    server.listen(PORT, () => {
+        console.log(`🚀 Real-Time Server เปิดทำงานแล้วที่พอร์ต ${PORT}`);
+    });
+}
