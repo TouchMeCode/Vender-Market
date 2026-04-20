@@ -55,16 +55,16 @@ export default function Navbar() {
               zIndex: 100, textAlign: 'left', marginTop: '10px'
             }}>
                <h4 style={{ margin: '0 0 10px 0', fontSize: '0.85rem', color: '#64748b' }}>{t('language_region') || 'Language / ภาษา / 语言'}</h4>
-               {Object.entries(LANGUAGES).map(([code, name]) => (
-                  <label key={code} style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '8px 0', cursor: 'pointer', transition: 'background 0.2s' }}>
+               {LANGUAGES.map((lang) => (
+                  <label key={lang.code} style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '8px 0', cursor: 'pointer', transition: 'background 0.2s' }}>
                     <input 
                       type="radio" 
                       name="global_lang_nav" 
-                      checked={language === code}
-                      onChange={() => changeLanguage(code)}
+                      checked={language === lang.code}
+                      onChange={() => changeLanguage(lang.code)}
                       style={{ cursor: 'pointer', accentColor: 'var(--teal)' }}
                     />
-                    <span style={{ fontSize: '0.9rem', fontWeight: language === code ? 700 : 400, color: 'var(--text-primary)' }}>{name}</span>
+                    <span style={{ fontSize: '0.9rem', fontWeight: language === lang.code ? 700 : 400, color: 'var(--text-primary)' }}>{lang.name}</span>
                   </label>
                ))}
                <hr style={{ margin: '15px 0', border: 'none', borderTop: '1px solid #e2e8f0' }} />
