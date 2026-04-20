@@ -39,6 +39,19 @@ router.get('/vendors', async (req, res) => {
     }
 });
 
+// GET /vendor: ดึงข้อมูลสินค้าเฉพาะของ Vendor ที่ล็อกอินอยู่
+const { protect, authorize } = require('../middleware/authMiddleware');
+router.get('/vendor', protect, authorize('vendor'), async (req, res) => {
+    try {
+        const products = await Product.find({ vendor: req.user.id })
+            .populate('category', 'name')
+            .sort({ createdAt: -1 });
+        res.json(products);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+});
+
 // GET product by ID: ดึงข้อมูลสินค้าทีละชิ้น
 router.get('/:id', async (req, res) => {
     try {
@@ -56,10 +69,19 @@ router.get('/:id', async (req, res) => {
 
 // PATCH /:id (Update product details)
 // ตรวจสอบและอัปเดตข้อมูลสินค้าทั้งหมด
-router.patch('/:id', async (req, res) => {
+router.patch('/:id', protect, authorize('vendor'), async (req, res) => {
     try {
         const { name, description, price, stock, category, images } = req.body;
         
+        // Verify ownership before updating
+        const product = await Product.findById(req.params.id);
+        if (!product) {
+            return res.status(404).json({ message: 'Product not found' });
+        }
+        if (product.vendor.toString() !== req.user.id.toString()) {
+            return res.status(403).json({ message: 'Unauthorized: You can only edit your own products.' });
+        }
+
         // ค้นหาและอัปเดตข้อมูลที่ส่งมา
         const updatedProduct = await Product.findByIdAndUpdate(
             req.params.id, 
@@ -67,9 +89,6 @@ router.patch('/:id', async (req, res) => {
             { new: true, runValidators: true }
         ).populate('vendor', 'username email').populate('category', 'name');
 
-        if (!updatedProduct) {
-            return res.status(404).json({ message: 'Product not found' });
-        }
         res.json(updatedProduct);
     } catch (error) {
         res.status(400).json({ message: error.message });
@@ -77,7 +96,6 @@ router.patch('/:id', async (req, res) => {
 });
 
 // POST /:id/reviews (Add a review)
-const { protect, authorize } = require('../middleware/authMiddleware');
 router.post('/:id/reviews', protect, async (req, res) => {
     try {
         const { rating, comment } = req.body;
@@ -110,18 +128,6 @@ router.post('/:id/reviews', protect, async (req, res) => {
 
         await product.save();
         res.status(201).json({ message: 'บันทึกรีวิวเรียบร้อยแล้ว!' });
-    } catch (error) {
-        res.status(500).json({ message: error.message });
-    }
-});
-
-// GET /vendor: ดึงข้อมูลสินค้าเฉพาะของ Vendor ที่ล็อกอินอยู่
-router.get('/vendor', protect, authorize('vendor'), async (req, res) => {
-    try {
-        const products = await Product.find({ vendor: req.user.id })
-            .populate('category', 'name')
-            .sort({ createdAt: -1 });
-        res.json(products);
     } catch (error) {
         res.status(500).json({ message: error.message });
     }

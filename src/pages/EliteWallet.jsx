@@ -65,8 +65,8 @@ export default function EliteWallet() {
         <div className="page-container animate-fade-in" style={{ maxWidth: '1000px' }}>
             <header className="page-header">
                 <div>
-                    <h1 className="page-title">Elite Global Wallet</h1>
-                    <p className="page-subtitle">Manage your store credits, loyalty points, and platform economy.</p>
+                    <h1 className="page-title">{t('hub_discounts')?.replace('Discount Hub', 'Wallet') || 'Elite Global Wallet'}</h1>
+                    <p className="page-subtitle">{t('hub_discounts_desc')}</p>
                 </div>
                 <div style={{ display: 'flex', gap: '12px' }}>
                     <div style={{ padding: '8px 16px', background: '#fef3c7', borderRadius: '8px', color: '#92400e', fontWeight: 800, fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '8px', border: '1px solid #fde68a' }}>
@@ -88,7 +88,7 @@ export default function EliteWallet() {
                 }}>
                     <div style={{ position: 'absolute', top: '-10%', right: '-10%', width: '200px', height: '200px', background: 'var(--teal)', opacity: 0.1, borderRadius: '50%', filter: 'blur(40px)' }}></div>
                     <Wallet size={32} color="var(--teal)" style={{ marginBottom: '20px' }} />
-                    <h3 style={{ fontSize: '0.9rem', opacity: 0.7, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: '8px', fontWeight: 600 }}>Available Balance</h3>
+                    <h3 style={{ fontSize: '0.9rem', opacity: 0.7, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: '8px', fontWeight: 600 }}>{t('subtotal')?.replace('Subtotal', 'Available Balance') || 'Available Balance'}</h3>
                     <div style={{ fontSize: '2.8rem', fontWeight: 900, marginBottom: '24px' }}>
                         {formatPrice(stats.balance)}
                     </div>
@@ -99,10 +99,10 @@ export default function EliteWallet() {
                             disabled={isToppingUp}
                             style={{ flex: 1, height: '48px', fontWeight: 800 }}
                         >
-                            <Plus size={18} /> {isToppingUp ? 'Processing...' : 'Add Funds'}
+                            <Plus size={18} /> {isToppingUp ? t('loading') : (t('add_funds') || 'Add Funds')}
                         </button>
                         <button className="btn btn-secondary" style={{ flex: 1, background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)', color: 'white' }}>
-                            <CreditCard size={18} /> Withdraw
+                            <CreditCard size={18} /> {t('withdraw') || 'Withdraw'}
                         </button>
                     </div>
                 </div>
@@ -126,16 +126,16 @@ export default function EliteWallet() {
             </div>
 
             {/* Transaction History */}
-            <h2 style={{ fontSize: '1.3rem', fontWeight: 800, marginBottom: '20px' }}>Transaction History</h2>
+            <h2 style={{ fontSize: '1.3rem', fontWeight: 800, marginBottom: '20px' }}>{t('recent_activity')}</h2>
             <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
                 <div style={{ overflowX: 'auto' }}>
                     <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
                         <thead style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0' }}>
                             <tr>
-                                <th style={{ padding: '16px 24px', fontSize: '0.75rem', textTransform: 'uppercase', color: '#64748b' }}>Details</th>
-                                <th style={{ padding: '16px 24px', fontSize: '0.75rem', textTransform: 'uppercase', color: '#64748b' }}>Date</th>
-                                <th style={{ padding: '16px 24px', fontSize: '0.75rem', textTransform: 'uppercase', color: '#64748b' }}>Source</th>
-                                <th style={{ padding: '16px 24px', fontSize: '0.75rem', textTransform: 'uppercase', color: '#64748b', textAlign: 'right' }}>Amount</th>
+                                <th style={{ padding: '16px 24px', fontSize: '0.75rem', textTransform: 'uppercase', color: '#64748b' }}>{t('status')}</th>
+                                <th style={{ padding: '16px 24px', fontSize: '0.75rem', textTransform: 'uppercase', color: '#64748b' }}>{t('date')}</th>
+                                <th style={{ padding: '16px 24px', fontSize: '0.75rem', textTransform: 'uppercase', color: '#64748b' }}>{t('payment_method')}</th>
+                                <th style={{ padding: '16px 24px', fontSize: '0.75rem', textTransform: 'uppercase', color: '#64748b', textAlign: 'right' }}>{t('price')}</th>
                             </tr>
                         </thead>
                         <tbody>

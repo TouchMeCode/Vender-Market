@@ -49,6 +49,17 @@ const ordersRouter = require('./routes/ordersRouter');
 const disputeRoutes = require('./routes/disputeRoutes');
 const transactionRoutes = require('./routes/transactionRoutes');
 const uploadRouter = require('./routes/uploadRouter');
+const pusher = require('./utils/pusher');
+
+// ส่งต่อ pusher object ไปยัง routes ต่างๆ ผ่าน req แทน io (Vercel Compatibility)
+app.use((req, res, next) => {
+  req.pusher = pusher;
+  // เพื่อความเป๊ะ: สร้าง function trigger ที่ใช้งานง่าย
+  req.triggerEvent = (channel, event, data) => {
+    pusher.trigger(channel, event, data).catch(err => console.error("Pusher Trigger Error:", err));
+  };
+  next();
+});
 
 // Mount Routes
 app.use('/api/auth', authRouter);
@@ -68,19 +79,9 @@ app.get('/', (req, res) => {
 // เริ่มต้นเปิดเซิร์ฟเวอร์
 const http = require('http');
 const server = http.createServer(app);
-const pusher = require('./utils/pusher');
-
-// ส่งต่อ pusher object ไปยัง routes ต่างๆ ผ่าน req แทน io (Vercel Compatibility)
-app.use((req, res, next) => {
-  req.pusher = pusher;
-  // เพื่อความเป๊ะ: สร้าง function trigger ที่ใช้งานง่าย
-  req.triggerEvent = (channel, event, data) => {
-    pusher.trigger(channel, event, data).catch(err => console.error("Pusher Trigger Error:", err));
-  };
-  next();
-});
-
+// 开始 HTTP server
 const PORT = process.env.PORT || 5000;
+
 server.listen(PORT, () => {
     console.log(`🚀 Real-Time Server เปิดทำงานแล้วที่พอร์ต ${PORT}`);
 });

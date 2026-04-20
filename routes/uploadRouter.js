@@ -1,3 +1,5 @@
+const express = require('express');
+const router = express.Router();
 const upload = require('../middleware/multerConfig');
 const { protect, authorize } = require('../middleware/authMiddleware');
 

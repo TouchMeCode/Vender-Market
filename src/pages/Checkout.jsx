@@ -84,9 +84,9 @@ export default function Checkout() {
   if (cart.length === 0 && step !== 3) {
     return (
       <div className="container" style={{ padding: '100px 20px', textAlign: 'center' }}>
-        <h2>Your collection is currently empty.</h2>
-        <p style={{ color: 'var(--text-secondary)', marginBottom: '32px' }}>Explore our verified international designer catalog.</p>
-        <Link to="/" className="btn btn-primary">Discover Designs</Link>
+        <h2>{t('empty_cart_title')}</h2>
+        <p style={{ color: 'var(--text-secondary)', marginBottom: '32px' }}>{t('empty_cart_desc')}</p>
+        <Link to="/" className="btn btn-primary">{t('discover_designs')}</Link>
       </div>
     );
   }
@@ -160,7 +160,17 @@ export default function Checkout() {
                   </div>
                 )}
                 
-                <button className="btn btn-primary" style={{ marginTop: '20px', height: '60px', fontSize: '1.1rem' }} onClick={() => setStep(2)}>
+                <button className="btn btn-primary" style={{ marginTop: '20px', height: '60px', fontSize: '1.1rem' }} onClick={() => {
+                  if (!address.street || !address.city || !address.postalCode) {
+                    alert(t('fill_all_fields'));
+                    return;
+                  }
+                  if (taxInfo.requested && (!taxInfo.name || !taxInfo.taxId || !taxInfo.address)) {
+                    alert(t('fill_all_fields'));
+                    return;
+                  }
+                  setStep(2);
+                }}>
                   {t('proceed_to_payment')}
                 </button>
               </div>

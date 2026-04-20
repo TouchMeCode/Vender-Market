@@ -22,6 +22,10 @@ export default function Register() {
       setError(t('fill_all_fields'));
       return;
     }
+    if (password !== confirmPassword) {
+      setError(language === 'th' ? 'รหัสผ่านไม่ตรงกัน' : 'Passwords do not match');
+      return;
+    }
     setError("");
     setLoading(true);
     try {

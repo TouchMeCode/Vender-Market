@@ -52,9 +52,9 @@ router.post('/', protect, async (req, res) => {
                 user: req.user.id,
                 amount: totalPrice,
                 type: 'debit',
-                description: `Payment for Order #${orderId_temp || 'MarketItem'}`,
+                description: `Payment for Order #${order._id}`,
                 source: 'Elite Wallet',
-                order: null // Will link after save
+                order: order._id // Linked directly
             });
             await transaction.save();
         }

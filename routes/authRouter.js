@@ -26,11 +26,13 @@ router.post('/register', async (req, res) => {
         }
 
         // สร้าง User ใหม่ (ให้ Model จัดการ Hash เอง)
+        // [Elite Security Fix]: Whitelist allowed roles to prevent privilege escalation
+        const assignedRole = ['customer', 'vendor'].includes(role) ? role : 'customer';
         const user = await User.create({
             username,
             email,
             password,
-            role: role || 'customer',
+            role: assignedRole,
         });
 
         if (user) {

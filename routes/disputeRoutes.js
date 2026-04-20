@@ -116,6 +116,18 @@ router.patch('/:id/status', protect, async (req, res) => {
         const dispute = await Dispute.findById(req.params.id);
         if (!dispute) return res.status(404).json({ message: "Not found" });
 
+        // Security check: Only participants or admins can modify status
+        if (dispute.customer.toString() !== req.user.id.toString() && 
+            dispute.vendor.toString() !== req.user.id.toString() && 
+            req.user.role !== 'admin') {
+            return res.status(403).json({ message: "Unauthorized access to this dispute" });
+        }
+
+        // Security check: Only admins can resolve or close via this generic endpoint
+        if (['resolved', 'closed'].includes(status) && req.user.role !== 'admin') {
+            return res.status(403).json({ message: "Only admins can resolve or close cases." });
+        }
+
         dispute.status = status;
         await dispute.save();
 
