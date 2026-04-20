@@ -93,6 +93,41 @@ export default function VendorDashboard() {
     }
   };
 
+  const handleAddProduct = async () => {
+    try {
+      const name = prompt(t('product_name') || "Enter product name:");
+      if (!name) return;
+      const price = prompt(t('product_price') || "Enter price:", "1500");
+      if (!price) return;
+      const desc = prompt(t('product_desc') || "Enter description:", "Premium item");
+      
+      const token = localStorage.getItem("vendorhub_token");
+      const res = await fetch(`${import.meta.env.VITE_API_URL}/products`, {
+        method: 'POST',
+        headers: { 
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}` 
+        },
+        body: JSON.stringify({ 
+          name, 
+          price: Number(price), 
+          description: desc || "Elite Product",
+          stock: 10,
+          images: ['https://images.unsplash.com/photo-1523381210434-271e8be1f52b?q=80&w=2670&auto=format&fit=crop']
+        })
+      });
+      
+      if (res.ok) {
+        alert(t('add_success') || "Product added successfully! 🌍");
+        fetchData();
+      } else {
+        throw new Error("Failed to add product");
+      }
+    } catch (err) {
+      alert(t('add_failed') || "Failed to add product.");
+    }
+  };
+
   if (loading) return <div className="loading-spinner"></div>;
 
   return (
@@ -136,10 +171,10 @@ export default function VendorDashboard() {
         <header style={{ marginBottom: '32px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div>
             <h1 style={{ fontSize: '2rem', fontWeight: 800 }}>{t('seller_center')}</h1>
-            <p style={{ color: 'var(--text-secondary)' }}>Live Shop Intelligence & Global Fulfillment</p>
+            <p style={{ color: 'var(--text-secondary)' }}>{t('seller_subtitle') || "Live Shop Intelligence & Global Fulfillment"}</p>
           </div>
           <div className="verified-trust-badge" style={{ padding: '10px 20px', fontSize: '0.8rem' }}>
-            <ShieldCheck size={16} /> Elite Verified Merchant
+            <ShieldCheck size={16} /> {t('elite_verified') || "Elite Verified Merchant"}
           </div>
         </header>
 
@@ -172,10 +207,10 @@ export default function VendorDashboard() {
             <div className="card" style={{ padding: '30px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '20px' }}>
                 <Activity size={20} color="var(--teal)" />
-                <h3 style={{ margin: 0 }}>Recent Activity</h3>
+                <h3 style={{ margin: 0 }}>{t('recent_activity') || "Recent Activity"}</h3>
               </div>
               <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
-                System synced with Global Logistics Network. No critical alerts.
+                {t('system_synced') || "System synced with Global Logistics Network. No critical alerts."}
               </p>
             </div>
           </>
@@ -188,10 +223,10 @@ export default function VendorDashboard() {
               <table className="table">
                 <thead>
                   <tr>
-                    <th>Ref</th>
-                    <th>Recipient</th>
-                    <th>Status</th>
-                    <th>Action</th>
+                    <th>{t('ref') || "Ref"}</th>
+                    <th>{t('recipient') || "Recipient"}</th>
+                    <th>{t('status') || "Status"}</th>
+                    <th>{t('action') || "Action"}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -201,15 +236,15 @@ export default function VendorDashboard() {
                       <td>{o.user?.username || 'Elite Client'}</td>
                       <td>
                         <span className={`badge ${o.isDelivered ? 'badge-success' : 'badge-light'}`}>
-                          {o.isDelivered ? 'SHIPPED' : 'AWAITING'}
+                          {o.isDelivered ? (t('shipped') || "SHIPPED") : (t('awaiting') || "AWAITING")}
                         </span>
                       </td>
                       <td>
                         <div style={{ display: 'flex', gap: '8px' }}>
-                          <button className="btn btn-sm btn-outline"><Printer size={14} /> Label</button>
+                          <button className="btn btn-sm btn-outline"><Printer size={14} /> {t('label') || "Label"}</button>
                           {!o.isDelivered && (
                             <button className="btn btn-sm" style={{ background: 'var(--teal)', color: 'white' }} onClick={() => handleUpdateTracking(o._id)}>
-                              Fulfill
+                              {t('fulfill') || "Fulfill"}
                             </button>
                           )}
                         </div>
@@ -226,7 +261,7 @@ export default function VendorDashboard() {
           <div className="card" style={{ padding: '40px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '24px' }}>
               <h3>{t('my_collection')}</h3>
-              <button className="btn btn-primary btn-sm">+ Add Design</button>
+              <button className="btn btn-primary btn-sm" onClick={handleAddProduct}>{t('add_design') || "+ Add Design"}</button>
             </div>
             <div className="product-grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))' }}>
               {Array.isArray(products) && products.map(p => (
