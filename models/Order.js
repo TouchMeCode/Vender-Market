@@ -54,11 +54,45 @@ const orderSchema = new mongoose.Schema({
         enum: ['PromptPay', 'CreditCard', 'CashOnDelivery'],
         default: 'PromptPay'
     },
-    // ราคารวมทั้งหมด
+    // ราคารวมทั้งหมด (จะถูกบันทึกในสกุลเงินหลักคือ THB)
     totalPrice: {
         type: Number,
         required: true,
         default: 0.0
+    },
+    // สกุลเงินที่ใช้ตอนสั่งซื้อ (Global Trade Support)
+    currency: {
+        type: String,
+        required: true,
+        default: 'THB'
+    },
+    // อัตราแลกเปลี่ยน ณ วันที่สั่งซื้อ (Auditing & Accounting)
+    exchangeRate: {
+        type: Number,
+        required: true,
+        default: 1.0
+    },
+    // ข้อมูลพัสดุ (Enterprise Logistics)
+    tracking: {
+        carrier: { type: String, default: "" },
+        number: { type: String, default: "" },
+        statusTimeline: [
+            {
+                status: { type: String },
+                timestamp: { type: Date, default: Date.now },
+                message: { type: String }
+            }
+        ]
+    },
+    // ข้อมูลใบกำกับภาษี (Tax Compliance)
+    taxInvoice: {
+        requested: { type: Boolean, default: false },
+        details: {
+            name: { type: String },
+            taxId: { type: String },
+            address: { type: String }
+        },
+        invoiceUrl: { type: String }
     },
     // สถานะการจ่ายเงิน
     isPaid: {

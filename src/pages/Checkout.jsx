@@ -1,306 +1,244 @@
-import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import React, { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { useCart } from "../context/CartContext";
-import ToastContainer, { useToast } from "../components/Toast";
-import Spinner from "../components/Spinner";
-
-const COUNTRY_LOGISTICS = {
-  Thailand: { taxRate: 0.07, shipping: 199, currency: "฿" },
-  USA: { taxRate: 0.10, shipping: 850, currency: "฿" },
-  UnitedKingdom: { taxRate: 0.20, shipping: 950, currency: "฿" },
-  Japan: { taxRate: 0.08, shipping: 650, currency: "฿" },
-  Singapore: { taxRate: 0.09, shipping: 350, currency: "฿" },
-  Germany: { taxRate: 0.19, shipping: 950, currency: "฿" },
-};
+import { useSettings, CURRENCIES } from "../context/SettingsContext";
+import PromptPayQR from "../components/PromptPayQR";
+import { ShieldCheck, Receipt, Truck, CreditCard, ChevronRight, CheckCircle } from "lucide-react";
 
 export default function Checkout() {
-  const { items, updateQty, removeFromCart, clearCart, total } = useCart();
-  const { toasts, addToast } = useToast();
-  const [showQR, setShowQR] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [orderPlaced, setOrderPlaced] = useState(false);
+  const { cart, clearCart, getCartTotal } = useCart();
+  const { t, formatPrice, currency, language } = useSettings();
+  const [step, setStep] = useState(1); // 1: Shipping, 2: Payment, 3: Success
   const navigate = useNavigate();
-
-  const [shippingInfo, setShippingInfo] = useState({
-    fullName: "",
-    address: "",
-    city: "",
-    postalCode: "",
-    country: "Thailand",
-    phone: ""
+  
+  const [address, setAddress] = useState({ 
+    street: "", city: "", postalCode: "", country: "Thailand" 
   });
+  const [taxInfo, setTaxInfo] = useState({ requested: false, name: '', taxId: '', address: '' });
 
-  // Calculate logistics based on country
-  const countryData = COUNTRY_LOGISTICS[shippingInfo.country] || COUNTRY_LOGISTICS.Thailand;
-  const shippingCharge = countryData.shipping;
-  const vatAmount = Math.round(total * countryData.taxRate);
-  const grandTotal = total + shippingCharge + vatAmount;
+  const currentCurrency = CURRENCIES.find(c => c.code === currency) || CURRENCIES[0];
 
-  const handleInputChange = (e) => {
-    const { name, value } = e.target;
-    setShippingInfo(prev => ({ ...prev, [name]: value }));
+  const calculateLogistics = () => {
+    const itemsTotal = getCartTotal();
+    const taxRate = address.country === "Thailand" ? 0.07 : 0.15;
+    const shipping = address.country === "Thailand" ? 50 : 500;
+    const tax = itemsTotal * taxRate;
+    const total = itemsTotal + tax + shipping;
+
+    return { itemsTotal, tax, shipping, total };
   };
 
-  const validateShipping = () => {
-    const { fullName, address, city, postalCode, phone } = shippingInfo;
-    if (!fullName || !address || !city || !postalCode || !phone) {
-      addToast("กรุณากรอกข้อมูลที่อยู่จัดส่งให้ครบถ้วน", "error");
-      return false;
-    }
-    return true;
-  };
+  const logistics = calculateLogistics();
 
-  const handleGenerateQR = () => {
-    if (!validateShipping()) return;
-    setLoading(true);
-    setTimeout(() => {
-      setLoading(false);
-      setShowQR(true);
-      addToast("Order and Logistics verified!", "success");
-    }, 1200);
-  };
-
-  const handleConfirmPayment = async () => {
-    setLoading(true);
+  const handlePlaceOrder = async () => {
     try {
-      const resOrder = await fetch(`${import.meta.env.VITE_API_URL}/orders`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${localStorage.getItem("vendorhub_token")}`
+      const token = localStorage.getItem("vendorhub_token");
+      const res = await fetch(`${import.meta.env.VITE_API_URL}/orders`, {
+        method: 'POST',
+        headers: { 
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}` 
         },
         body: JSON.stringify({
-          orderItems: items.map(item => ({
-            product: item.id,
+          orderItems: cart.map(item => ({
+            product: item.id || item._id,
             name: item.name,
-            quantity: item.qty,
+            quantity: item.qty || item.quantity,
             price: item.price
           })),
           shippingAddress: {
-            address: shippingInfo.address,
-            city: shippingInfo.city,
-            postalCode: shippingInfo.postalCode,
-            country: shippingInfo.country
+            address: address.street,
+            city: address.city,
+            postalCode: address.postalCode,
+            country: address.country
           },
-          itemsPrice: total,
-          taxPrice: vatAmount,
-          shippingPrice: shippingCharge,
-          totalPrice: grandTotal,
+          itemsPrice: logistics.itemsTotal,
+          taxPrice: logistics.tax,
+          shippingPrice: logistics.shipping,
+          totalPrice: logistics.total,
+          currency,
+          exchangeRate: currentCurrency.rate,
+          taxInvoice: {
+            requested: taxInfo.requested,
+            details: { name: taxInfo.name, taxId: taxInfo.taxId, address: taxInfo.address }
+          },
           paymentMethod: "PromptPay"
         })
       });
 
-      if (!resOrder.ok) {
-        const errorData = await resOrder.json();
-        throw new Error(errorData.message || "Failed to create order");
+      if (res.ok) {
+        setStep(3);
+        clearCart();
+      } else {
+        throw new Error("Checkout failed");
       }
-      
-      setOrderPlaced(true);
-      clearCart();
-      addToast("Global Order placed successfully! 🎉");
     } catch (err) {
-      console.error(err);
-      addToast(err.message || "Error processing order", "error");
-    } finally {
-      setLoading(false);
+      alert("Checkout failed. Ensure you are authorized for global trade.");
     }
   };
 
-  if (orderPlaced) {
+  if (cart.length === 0 && step !== 3) {
     return (
-      <div className="page-container">
-        <div className="success-page animate-scale-in" style={{ textAlign: 'center', padding: '60px 20px' }}>
-          <div className="success-icon" style={{ fontSize: '5rem', marginBottom: '20px' }}>🌍✈️</div>
-          <h1 style={{ fontSize: '2.5rem', fontWeight: 800, marginBottom: '10px' }}>International Order Confirmed!</h1>
-          <p style={{ color: 'var(--text-secondary)', fontSize: '1.1rem', marginBottom: '30px' }}>ขอบคุณที่ใช้บริการ FashionHub Elite ระบบกำลังนำพัสดุของคุณข้ามพรมแดนปลายทาง <strong>{shippingInfo.country}</strong></p>
-          
-          <div className="card" style={{ maxWidth: '500px', margin: '0 auto 40px', padding: '24px', textAlign: 'left' }}>
-            <h3 style={{ marginBottom: '16px' }}>Order Logistics Summary</h3>
-            <div className="logistics-summary">
-              <div className="logistics-row">
-                <span>Shipping to</span>
-                <span style={{ fontWeight: 700 }}>{shippingInfo.country}</span>
-              </div>
-              <div className="logistics-row">
-                <span>Estimated Arrival</span>
-                <span>{shippingInfo.country === 'Thailand' ? '2-3 Days' : '7-12 Days (Express)'}</span>
-              </div>
-            </div>
-          </div>
-
-          <button className="btn btn-teal btn-lg" onClick={() => navigate("/")}>
-            Back to Global Collections
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  if (items.length === 0) {
-    return (
-      <div className="page-container">
-        <div className="empty-state animate-fade-in" style={{ textAlign: 'center', padding: '80px 20px' }}>
-          <span className="empty-icon" style={{ fontSize: '4rem' }}>🛒</span>
-          <h3 style={{ margin: '20px 0' }}>Your cart is empty</h3>
-          <p style={{ color: 'var(--text-secondary)', marginBottom: '30px' }}>Add some premium designs to your international shipment</p>
-          <button className="btn btn-teal" onClick={() => navigate("/")}>
-            Start Shopping
-          </button>
-        </div>
+      <div className="container" style={{ padding: '100px 20px', textAlign: 'center' }}>
+        <h2>Your collection is currently empty.</h2>
+        <p style={{ color: 'var(--text-secondary)', marginBottom: '32px' }}>Explore our verified international designer catalog.</p>
+        <Link to="/" className="btn btn-primary">Discover Designs</Link>
       </div>
     );
   }
 
   return (
-    <div className="page-container">
-      {loading && <Spinner text="Calculating Logistics..." />}
-      <ToastContainer toasts={toasts} />
-
-      <div className="page-header animate-fade-in">
-        <div>
-          <h1 className="page-title">Global Checkout</h1>
-          <p className="page-subtitle">Premium International Fulfillment Engine</p>
+    <div className="settings-container">
+      <div className="settings-wrapper animate-fade-in" style={{ maxWidth: '1100px' }}>
+        
+        {/* Elite Progress Path */}
+        <div style={{ display: 'flex', justifyContent: 'center', gap: '60px', marginBottom: '50px' }}>
+          {[1, 2, 3].map(s => (
+            <div key={s} style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <div style={{ 
+                width: '32px', height: '32px', borderRadius: '50%', 
+                background: step >= s ? 'var(--teal)' : '#e2e8f0',
+                color: 'white', display: 'flex', alignItems: 'center', 
+                justifyContent: 'center', fontWeight: 800, fontSize: '0.8rem'
+              }}>
+                {step > s ? <CheckCircle size={16} /> : s}
+              </div>
+              <span style={{ fontWeight: step === s ? 800 : 500, color: step >= s ? '#1e293b' : '#94a3b8' }}>
+                {s === 1 ? 'Logistics' : s === 2 ? 'Settlement' : 'Success'}
+              </span>
+              {s < 3 && <ChevronRight size={16} color="#cbd5e1" />}
+            </div>
+          ))}
         </div>
-        <button className="btn btn-secondary" onClick={() => navigate("/")}>← Modify Items</button>
-      </div>
 
-      <div className="checkout-layout" style={{ display: 'grid', gridTemplateColumns: '1fr 400px', gap: '32px' }}>
-        {/* Left Column */}
-        <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: step === 3 ? '1fr' : '1.5fr 1fr', gap: '50px' }}>
           
-          {/* Shipping Form */}
-          <div className="card">
-            <div className="card-header">
-              <h2>🚛 Delivery Destination</h2>
-            </div>
-            <div style={{ padding: '24px' }}>
-              <div className="form-group" style={{ marginBottom: '20px' }}>
-                <label style={{ fontWeight: 600 }}>Destination Country</label>
-                <select name="country" className="form-input" value={shippingInfo.country} onChange={handleInputChange} disabled={showQR}
-                        style={{ borderLeft: '4px solid var(--teal)', fontWeight: 700 }}>
-                  {Object.keys(COUNTRY_LOGISTICS).map(c => <option key={c} value={c}>{c}</option>)}
-                </select>
-                <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '8px' }}>
-                  {shippingInfo.country === 'Thailand' ? 'Domestic Shipping: Fast & Reliable' : 'International Express: Global Customs Handling Included'}
-                </p>
-              </div>
-
-              <div className="form-group">
-                <label>Receiver Name</label>
-                <input type="text" name="fullName" placeholder="Full name of recipient" className="form-input" 
-                       value={shippingInfo.fullName} onChange={handleInputChange} disabled={showQR} />
-              </div>
-              
-              <div className="form-group">
-                <label>Street Address</label>
-                <textarea name="address" placeholder="House no, Street, Sub-district..." className="form-input form-textarea" 
-                          value={shippingInfo.address} onChange={handleInputChange} disabled={showQR} />
-              </div>
-              
-              <div className="form-row" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+          {step === 1 && (
+            <div className="card" style={{ padding: '40px', border: 'none', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.1)' }}>
+              <h2 style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '32px', fontSize: '1.8rem' }}>
+                <Truck color="var(--teal)" /> {t('fulfillment')} Details
+              </h2>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
                 <div className="form-group">
-                  <label>City / Province</label>
-                  <input type="text" name="city" placeholder="e.g. Bangkok" className="form-input" 
-                         value={shippingInfo.city} onChange={handleInputChange} disabled={showQR} />
+                   <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#64748b', marginBottom: '8px', display: 'block' }}>International Shipping Address</label>
+                   <input type="text" placeholder="Street Address" className="elite-select" style={{ appearance: 'none' }} value={address.street} onChange={e => setAddress({...address, street: e.target.value})} />
+                </div>
+                <div style={{ display: 'flex', gap: '20px' }}>
+                  <input type="text" placeholder="City" className="elite-select" style={{ appearance: 'none' }} value={address.city} onChange={e => setAddress({...address, city: e.target.value})} />
+                  <input type="text" placeholder="Postal Code" className="elite-select" style={{ appearance: 'none' }} value={address.postalCode} onChange={e => setAddress({...address, postalCode: e.target.value})} />
                 </div>
                 <div className="form-group">
-                  <label>Postal Code</label>
-                  <input type="text" name="postalCode" placeholder="ZIP Code" className="form-input" 
-                         value={shippingInfo.postalCode} onChange={handleInputChange} disabled={showQR} />
+                  <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#64748b', marginBottom: '8px', display: 'block' }}>Destination Country</label>
+                  <select className="elite-select" value={address.country} onChange={e => setAddress({...address, country: e.target.value})}>
+                    <option value="Thailand">Thailand 🇹🇭</option>
+                    <option value="USA">United States 🇺🇸</option>
+                    <option value="UK">United Kingdom 🇬🇧</option>
+                    <option value="China">China 🇨🇳</option>
+                    <option value="Japan">Japan 🇯🇵</option>
+                  </select>
                 </div>
-              </div>
 
-              <div className="form-group">
-                <label>Contact Phone</label>
-                <input type="text" name="phone" placeholder="+xxx xxx xxxx" className="form-input" 
-                       value={shippingInfo.phone} onChange={handleInputChange} disabled={showQR} />
-              </div>
-            </div>
-          </div>
+                <div className="divider" style={{ margin: '20px 0' }}></div>
 
-          {/* Cart View */}
-          <div className="card">
-            <div className="card-header">
-              <h2>Shipment Overview</h2>
-              <span className="item-count">{items.length} item(s)</span>
-            </div>
-            <div className="cart-items-list">
-              {items.map((item) => (
-                <div key={item.id} className="cart-item" style={{ padding: '16px 24px', display: 'flex', alignItems: 'center', gap: '16px', borderBottom: '1px solid var(--border-light)' }}>
-                  <img src={item.image} alt={item.name} className="cart-item-image" style={{ width: '60px', height: '60px', borderRadius: '8px', objectFit: 'cover' }} />
-                  <div className="cart-item-info" style={{ flex: 1 }}>
-                    <h4 style={{ margin: 0, fontSize: '0.95rem' }}>{item.name}</h4>
-                    <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '0.85rem' }}>฿{item.price.toLocaleString()} x {item.qty}</p>
+                <label className={`settings-option ${taxInfo.requested ? 'active' : ''}`} style={{ padding: '24px', cursor: 'pointer' }}>
+                  <input type="checkbox" checked={taxInfo.requested} onChange={e => setTaxInfo({...taxInfo, requested: e.target.checked})} style={{ width: '20px', height: '20px' }} />
+                  <div>
+                    <strong style={{ display: 'flex', alignItems: 'center', gap: '8px' }}><Receipt size={18} color="var(--teal)" /> {t('tax_invoice')}</strong>
+                    <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', margin: '4px 0 0' }}>Request mandatory tax documentation for this order.</p>
                   </div>
-                  <div style={{ fontWeight: 700 }}>฿{(item.price * item.qty).toLocaleString()}</div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
+                </label>
 
-        {/* Right Column */}
-        <div className="animate-fade-in" style={{ animationDelay: ".1s" }}>
-          <div className="card summary-card" style={{ position: 'sticky', top: '90px' }}>
-            <div style={{ padding: '24px' }}>
-              <h2 style={{ marginBottom: '24px' }}>Logistics Summary</h2>
-
-              <div className="logistics-summary">
-                <div className="logistics-row">
-                  <span>Subtotal</span>
-                  <span>฿{total.toLocaleString()}</span>
-                </div>
-                <div className="logistics-row">
-                  <span>Shipping ({shippingInfo.country})</span>
-                  <span>฿{shippingCharge.toLocaleString()}</span>
-                </div>
-                <div className="logistics-row">
-                  <span>Import Tax / VAT ({(countryData.taxRate * 100).toFixed(0)}%)</span>
-                  <span>฿{vatAmount.toLocaleString()}</span>
-                </div>
-                <div className="logistics-total">
-                  <span>Grand Total</span>
-                  <span>฿{grandTotal.toLocaleString()}</span>
-                </div>
-              </div>
-
-              {!showQR ? (
-                <button className="btn btn-teal btn-block btn-lg" style={{ marginTop: '24px' }} onClick={handleGenerateQR}>
-                  Proceed to Payment
+                {taxInfo.requested && (
+                  <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '16px', padding: '24px', background: '#f8fafc', borderRadius: '16px', border: '1px solid #e2e8f0' }}>
+                    <input type="text" placeholder="Legal Entity / Full Name" className="elite-select" style={{ appearance: 'none', background: 'white' }} value={taxInfo.name} onChange={e => setTaxInfo({...taxInfo, name: e.target.value})} />
+                    <input type="text" placeholder="Tax Registration ID" className="elite-select" style={{ appearance: 'none', background: 'white' }} value={taxInfo.taxId} onChange={e => setTaxInfo({...taxInfo, taxId: e.target.value})} />
+                    <textarea placeholder="Registered Fiscal Address" className="elite-select" style={{ appearance: 'none', height: '100px', background: 'white' }} value={taxInfo.address} onChange={e => setTaxInfo({...taxInfo, address: e.target.value})}></textarea>
+                  </div>
+                )}
+                
+                <button className="btn btn-primary" style={{ marginTop: '20px', height: '60px', fontSize: '1.1rem' }} onClick={() => setStep(2)}>
+                  Proceed to Global Settlement
                 </button>
-              ) : (
-                <div className="qr-section animate-scale-in" style={{ marginTop: '24px', textAlign: 'center' }}>
-                  <p style={{ fontWeight: 700, marginBottom: '16px' }}>Pay Securely via PromptPay</p>
-                  <div className="qr-placeholder" style={{ background: 'white', padding: '16px', borderRadius: '12px', display: 'inline-block', border: '2px solid var(--border)' }}>
-                    <svg viewBox="0 0 200 200" width="160" height="160">
-                      <rect width="200" height="200" fill="white"/>
-                      {[...Array(10)].map((_, r) =>
-                        [...Array(10)].map((_, c) => (
-                          <rect
-                            key={`${r}-${c}`}
-                            x={r * 20}
-                            y={c * 20}
-                            width="18"
-                            height="18"
-                            fill={(r + c) % 3 === 0 || (r < 3 && c < 3) || (r > 6 && c < 3) || (r < 3 && c > 6) ? "#1e293b" : "#e2e8f0"}
-                            rx="2"
-                          />
-                        ))
-                      )}
-                    </svg>
-                    <p style={{ marginTop: '12px', fontWeight: 800, fontSize: '1.2rem', color: 'var(--teal)' }}>฿{grandTotal.toLocaleString()}</p>
-                  </div>
-                  
-                  <button className="btn btn-teal btn-block btn-lg" style={{ marginTop: '20px' }} onClick={handleConfirmPayment}>
-                    ✅ Confirm Global Payment
-                  </button>
-                  <button className="btn btn-secondary btn-block" style={{ marginTop: '12px' }} onClick={() => setShowQR(false)}>
-                    Modify Address
-                  </button>
-                </div>
-              )}
+              </div>
             </div>
-          </div>
+          )}
+
+          {step === 2 && (
+            <div className="card" style={{ padding: '40px', border: 'none', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.1)' }}>
+              <h2 style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '32px', fontSize: '1.8rem' }}>
+                <CreditCard color="var(--teal)" /> {t('checkout')}
+              </h2>
+              <p style={{ color: 'var(--text-secondary)', marginBottom: '32px' }}>Secure international settlement via PromptPay Dynamic QR Engine.</p>
+              
+              <PromptPayQR amount={logistics.total} />
+
+              <div style={{ marginTop: '40px', textAlign: 'center' }}>
+                <button className="btn btn-primary" style={{ width: '100%', height: '60px' }} onClick={handlePlaceOrder}>
+                   Confirm Payment & Place Order
+                </button>
+                <button className="btn btn-secondary" style={{ marginTop: '16px', border: 'none', background: 'none', color: '#64748b' }} onClick={() => setStep(1)}>
+                  Return to Logistics Step
+                </button>
+              </div>
+            </div>
+          )}
+
+          {step === 3 && (
+            <div style={{ textAlign: 'center', padding: '60px 0' }}>
+              <div style={{ 
+                width: '100px', height: '100px', borderRadius: '50%', background: '#dcfce7', 
+                color: '#15803d', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                margin: '0 auto 32px', boxShadow: '0 10px 20px rgba(21, 128, 61, 0.1)'
+              }}>
+                <ShieldCheck size={50} />
+              </div>
+              <h1 style={{ fontWeight: 900, fontSize: '2.5rem', marginBottom: '16px' }}>Order Deployed!</h1>
+              <p style={{ color: 'var(--text-secondary)', fontSize: '1.1rem', maxWidth: '500px', margin: '0 auto 40px' }}>
+                Your order is currently moving through our global fulfillment network. Check your dashboard for tracking updates and tax documents.
+              </p>
+              <div style={{ display: 'flex', gap: '16px', justifyContent: 'center' }}>
+                <Link to="/my-orders" className="btn btn-primary" style={{ padding: '15px 32px' }}>Track My Shipment</Link>
+                <Link to="/" className="btn btn-secondary" style={{ padding: '15px 32px' }}>Continue Discovering</Link>
+              </div>
+            </div>
+          )}
+
+          {step !== 3 && (
+            <aside>
+              <div style={{ background: '#f8fafc', padding: '32px', borderRadius: '24px', border: '1px solid #e2e8f0', position: 'sticky', top: '100px' }}>
+                <h3 style={{ marginBottom: '24px', fontWeight: 800 }}>Order Summary</h3>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                  {cart.map(item => (
+                    <div key={item.id || item._id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem' }}>
+                      <span style={{ color: '#475569' }}>{item.name} x{item.qty || item.quantity}</span>
+                      <span style={{ fontWeight: 600 }}>{formatPrice(item.price * (item.qty || item.quantity))}</span>
+                    </div>
+                  ))}
+                  <div className="divider" style={{ margin: '8px 0', borderTop: '2px dashed #cbd5e1' }}></div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', color: '#64748b' }}>
+                    <span>Subtotal</span>
+                    <span>{formatPrice(logistics.itemsTotal)}</span>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', color: '#64748b' }}>
+                    <span>Global Tax ({address.country === "Thailand" ? '7%' : '15%'})</span>
+                    <span>{formatPrice(logistics.tax)}</span>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', color: '#64748b' }}>
+                    <span>International Logistics</span>
+                    <span>{formatPrice(logistics.shipping)}</span>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '20px', paddingTop: '20px', borderTop: '1px solid #e2e8f0' }}>
+                    <span style={{ fontWeight: 800, fontSize: '1.2rem' }}>{t('total')}</span>
+                    <span style={{ fontWeight: 900, fontSize: '1.2rem', color: 'var(--teal)' }}>{formatPrice(logistics.total)}</span>
+                  </div>
+                  <div style={{ fontSize: '0.75rem', color: '#94a3b8', textAlign: 'center', marginTop: '16px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}>
+                    <ShieldCheck size={14} /> End-to-End Secure Transaction
+                  </div>
+                </div>
+              </div>
+            </aside>
+          )}
+
         </div>
       </div>
     </div>

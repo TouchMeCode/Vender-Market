@@ -28,7 +28,10 @@ router.post('/', protect, async (req, res) => {
             taxPrice,
             shippingPrice,
             totalPrice,
-            paymentMethod
+            paymentMethod,
+            currency: req.body.currency || 'THB',
+            exchangeRate: req.body.exchangeRate || 1.0,
+            taxInvoice: req.body.taxInvoice || { requested: false }
         });
 
         const createdOrder = await order.save();
@@ -96,27 +99,35 @@ router.patch('/:id/status', protect, authorize('admin'), async (req, res) => {
 });
 
 // 5. PATCH /api/orders/:id/vendor-status (Vendor only)
-// ร้านค้าอัปเดตสถานะการส่งของออเดอร์ที่มีสินค้าของตัวเอง
 router.patch('/:id/vendor-status', protect, authorize('vendor'), async (req, res) => {
     try {
-        const { isDelivered } = req.body;
+        const { isDelivered, trackingNumber, carrier } = req.body;
         const order = await Order.findById(req.params.id);
         if (!order) return res.status(404).json({ message: "Order not found" });
 
-        // ตรวจสอบว่าในออเดอร์นี้ มีสินค้าที่ Vendor นี้เป็นเจ้าของอยู่จริงหรือไม่
         const vendorProducts = await Product.find({ vendor: req.user.id }).distinct('_id');
         const hasVendorProduct = order.orderItems.some(item => 
             vendorProducts.some(vp => vp.toString() === item.product.toString())
         );
 
         if (!hasVendorProduct) {
-            return res.status(403).json({ message: "คุณไม่มีสิทธิ์อัปเดตออเดอร์นี้ (ไม่มีสินค้าของร้านคุณ)" });
+            return res.status(403).json({ message: "Forbidden: Product mismatch" });
         }
 
         if (isDelivered !== undefined) {
             order.isDelivered = isDelivered;
-            if (isDelivered) order.deliveredAt = Date.now();
+            if (isDelivered) {
+                order.deliveredAt = Date.now();
+                // Add to timeline
+                order.tracking.statusTimeline.push({
+                    status: 'Shipped',
+                    message: `Package handed over to ${carrier || 'Courier'}`
+                });
+            }
         }
+
+        if (trackingNumber) order.tracking.number = trackingNumber;
+        if (carrier) order.tracking.carrier = carrier;
 
         const updatedOrder = await order.save();
         res.json(updatedOrder);

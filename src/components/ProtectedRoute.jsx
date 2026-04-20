@@ -1,21 +1,31 @@
 import { Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import Spinner from "./Spinner";
 
-// คอมโพเนนต์สำหรับกัน route — ถ้ายังไม่ login หรือ role ไม่ตรง จะถูก redirect ออก
+// Elite Protected Route with Hydration Guard
 export default function ProtectedRoute({ children, allowedRoles }) {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
   const location = useLocation();
 
-  // ถ้ายังไม่ได้ login → ไปหน้า Login พร้อมส่ง state location ไปด้วย
+  // Hydration Support: Show spinner while determining session status
+  if (loading) {
+    return (
+      <div style={{ height: '80vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <Spinner text="Authenticating Session..." />
+      </div>
+    );
+  }
+
+  // If no user session found → Redirect to Gateway
   if (!user) {
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
-  // ถ้ามีการระบุ role ที่อนุญาต แต่ role ของ user ไม่ตรง → กลับหน้าหลัก
+  // Enterprise Role Enforcement
   if (allowedRoles && !allowedRoles.includes(user.role)) {
+    console.warn(`⛔ Access Denied for ${user.role} on ${location.pathname}`);
     return <Navigate to="/" replace />;
   }
 
-  // ผ่านเงื่อนไขทั้งหมด → แสดงเนื้อหาตามปกติ
   return children;
 }

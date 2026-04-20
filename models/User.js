@@ -38,6 +38,25 @@ const userSchema = new mongoose.Schema({
     phoneNumber: {
         type: String,
         default: ""
+    },
+    // การยืนยันตัวตน (Elite Trust KYC)
+    isVerified: {
+        type: Boolean,
+        default: false
+    },
+    // ความปลอดภัย (Security Settings)
+    twoFactorEnabled: {
+        type: Boolean,
+        default: false
+    },
+    // ค่ากำหนดส่วนตัว (Global Preferences)
+    preferredLanguage: {
+        type: String,
+        default: "th"
+    },
+    preferredCurrency: {
+        type: String,
+        default: "THB"
     }
 }, { 
     timestamps: true // สร้าง createdAt และ updatedAt ให้อัตโนมัติ

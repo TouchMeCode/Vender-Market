@@ -1,9 +1,10 @@
-import React from 'react';
+import { useSettings } from '../context/SettingsContext';
 import { useCart } from '../context/CartContext';
 import { useNavigate } from 'react-router-dom';
 
 export default function CartPage() {
   const { items, updateQty, removeFromCart, total } = useCart();
+  const { t, formatPrice, language } = useSettings();
   const navigate = useNavigate();
 
   // Group items by vendor if vendor information is available
@@ -33,10 +34,10 @@ export default function CartPage() {
     <div className="page-container">
       <div className="page-header animate-fade-in">
         <div>
-          <h1 className="page-title">Your Cart</h1>
-          <p className="page-subtitle">Review items before checkout</p>
+          <h1 className="page-title">{t('cart') || 'Your Cart'}</h1>
+          <p className="page-subtitle">{language === 'th' ? 'ตรวจสอบสินค้าในตะกร้าก่อนชำระเงิน' : 'Review items before checkout'}</p>
         </div>
-        <button className="btn btn-secondary" onClick={() => navigate("/")}>← Continue shopping</button>
+        <button className="btn btn-secondary" onClick={() => navigate("/")}>← {language === 'th' ? 'เลือกสินค้าต่อ' : 'Continue shopping'}</button>
       </div>
 
       <div className="checkout-layout">
@@ -54,7 +55,7 @@ export default function CartPage() {
                     <img src={item.image} alt={item.name} className="cart-item-image" style={{ width: '80px', height: '80px' }} />
                     <div className="cart-item-info">
                       <h4 style={{ fontSize: '1.1rem', marginBottom: '4px' }}>{item.name}</h4>
-                      <p className="cart-item-price" style={{ color: 'var(--teal)', fontWeight: 'bold' }}>฿{item.price.toLocaleString()}</p>
+                      <p className="cart-item-price" style={{ color: 'var(--teal)', fontWeight: 'bold' }}>{formatPrice(item.price)}</p>
                     </div>
                     <div className="cart-item-actions">
                       <div className="qty-control">
@@ -63,7 +64,7 @@ export default function CartPage() {
                         <button className="qty-btn" onClick={() => updateQty(item.id, item.qty + 1)}>+</button>
                       </div>
                       <span className="cart-item-subtotal" style={{ fontWeight: '600', minWidth: '80px', textAlign: 'right' }}>
-                        ฿{(item.price * item.qty).toLocaleString()}
+                        {formatPrice(item.price * item.qty)}
                       </span>
                       <button className="btn-icon btn-delete" onClick={() => removeFromCart(item.id)} title="Remove item">✕</button>
                     </div>
@@ -80,12 +81,12 @@ export default function CartPage() {
 
             <div className="summary-rows">
               <div className="summary-row">
-                <span>Subtotal ({items.length} items)</span>
-                <span>฿{total.toLocaleString()}</span>
+                <span>{t('subtotal') || 'Subtotal'} ({items.length} items)</span>
+                <span>{formatPrice(total)}</span>
               </div>
               <div className="summary-row total-row" style={{ marginTop: '16px', paddingTop: '16px', borderTop: '2px dashed var(--border)' }}>
-                <span style={{ fontSize: '1.2rem' }}>Total</span>
-                <span style={{ fontSize: '1.5rem', color: 'var(--teal)' }}>฿{total.toLocaleString()}</span>
+                <span style={{ fontSize: '1.2rem' }}>{t('total')}</span>
+                <span style={{ fontSize: '1.5rem', color: 'var(--teal)' }}>{formatPrice(total)}</span>
               </div>
             </div>
             
@@ -94,7 +95,7 @@ export default function CartPage() {
             </p>
 
             <button className="btn-pay" onClick={() => navigate('/checkout')} style={{ width: '100%', padding: '16px', fontSize: '1.1rem', fontWeight: 'bold', background: 'var(--text)' }}>
-              Proceed to Checkout
+              {t('checkout')}
             </button>
           </div>
         </div>

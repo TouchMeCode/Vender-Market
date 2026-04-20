@@ -4,6 +4,7 @@ const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
 
   // โหลดข้อมูล user จาก localStorage ตอนเปิดเพจ
   useEffect(() => {
@@ -13,7 +14,11 @@ export function AuthProvider({ children }) {
         setUser(JSON.parse(saved));
       } catch {
         localStorage.removeItem("vendorhub_user");
+      } finally {
+        setLoading(false);
       }
+    } else {
+      setLoading(false);
     }
   }, []);
 
@@ -98,7 +103,7 @@ export function AuthProvider({ children }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, login, register, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, register, logout }}>
       {children}
     </AuthContext.Provider>
   );
