@@ -13,7 +13,7 @@ export default function AdminPanel() {
   const [newProduct, setNewProduct] = useState({ name: '', description: '', price: '', stock: '', vendor: '', category: '' });
   const { toasts, addToast } = useToast();
 
-  const API_URL = "http://localhost:5000/api";
+  const API_URL = import.meta.env.VITE_API_URL || "/api";
 
   // ========== FETCH ==========
   const fetchUsers = async () => {

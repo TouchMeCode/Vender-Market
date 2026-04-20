@@ -18,70 +18,6 @@ router.get('/', async (req, res) => {
     }
 });
 
-// GET product by ID: ดึงข้อมูลสินค้าทีละชิ้น
-router.get('/:id', async (req, res) => {
-    try {
-        const product = await Product.findById(req.params.id)
-            .populate('vendor', 'username email')
-            .populate('category', 'name');
-        if (!product) {
-            return res.status(404).json({ message: 'Product not found' });
-        }
-        res.json(product);
-    } catch (error) {
-        res.status(500).json({ message: error.message });
-    }
-});
-
-// PATCH /:id/stock: อัปเดตจำนวนสินค้าในสต็อก
-// TODO (พลช - Backend): เพิ่ม Auth Middleware ตรวจสอบว่าต้องเป็น Admin หรือ Vendor เจ้าของร้านเท่านั้น ถึงจะแก้สต็อกได้ (เช่น router.patch('/:id/stock', authMiddleware, async (req, res) => {...}) 
-router.patch('/:id/stock', async (req, res) => {
-    try {
-        const { stock } = req.body; // รับจำนวนสต็อกใหม่จาก body
-        // ตรวจสอบว่าจำนวนสต็อกต้องไม่ติดลบ
-        if (stock < 0) {
-             return res.status(400).json({ message: 'Stock cannot be negative' }); 
-        }
-        // ค้นหาและอัปเดต โดยส่งข้อมูลที่อัปเดตแล้วกลับมาทันที ({ new: true })
-        const product = await Product.findByIdAndUpdate(req.params.id, { stock }, { new: true })
-            .populate('vendor', 'username email')
-            .populate('category', 'name');
-            
-        if (!product) {
-            return res.status(404).json({ message: 'Product not found' }); // ถ้าไม่เจอสินค้า
-        }
-        res.json(product); // ส่งข้อมูลสินค้าที่อัปเดตลูกเรียบร้อยกลับไป
-    } catch (error) {
-         res.status(500).json({ message: error.message });
-    }
-});
-
-// POST / (Create a new product): เพิ่มสินค้าใหม่
-// TODO (พลช - Backend): เพิ่ม Auth Middleware ตรวจสอบว่าต้องเป็น Admin หรือ Vendor เท่านั้นถึงจะเพิ่มสินค้าได้ 
-router.post('/', async (req, res) => {
-    try {
-        const { name, description, price, stock, vendor, category, images } = req.body; // รับข้อมูลสินค้าใหม่
-        // สร้าง Object สินค้าใหม่ตาม Model
-        const newProduct = new Product({
-            name,
-            description,
-            price,
-            stock: stock || 0, // ถ้าไม่ใส่สต็อก ให้เริ่มที่ 0
-            vendor,
-            category,
-            images: images || [] // ถ้าไม่ใส่รูป ให้เป็น Array ว่าง
-        });
-        const savedProduct = await newProduct.save(); // บันทึกลง MongoDB
-        // ดึงข้อมูลที่บันทึกแล้วมา populate ข้อมูลผู้ขายและหมวดหมู่อีกครั้งเพื่อความสมบูรณ์
-        const populated = await Product.findById(savedProduct._id)
-            .populate('vendor', 'username email')
-            .populate('category', 'name');
-        res.status(201).json(populated); // ส่งข้อมูลสินค้าใหม่ที่สร้างเสร็จกลับไป (สถานะ 201)
-    } catch (error) {
-        res.status(400).json({ message: error.message }); // ถ้ามีข้อผิดพลาด (เช่น ข้อมูลไม่ครบ)
-    }
-});
-
 // GET /categories: ดึงรายการหมวดหมู่สินค้าทั้งหมด (สำหรับใช้ในเมนูเลือก dropdown)
 router.get('/categories', async (req, res) => {
     try {
@@ -98,6 +34,21 @@ router.get('/vendors', async (req, res) => {
         // หา User ที่มีบทบาทเป็น 'vendor' เท่านั้น และเลือกเฉพาะชื่อกับอีเมล
         const vendors = await User.find({ role: 'vendor' }).select('username email').sort({ username: 1 });
         res.json(vendors);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+});
+
+// GET product by ID: ดึงข้อมูลสินค้าทีละชิ้น
+router.get('/:id', async (req, res) => {
+    try {
+        const product = await Product.findById(req.params.id)
+            .populate('vendor', 'username email')
+            .populate('category', 'name');
+        if (!product) {
+            return res.status(404).json({ message: 'Product not found' });
+        }
+        res.json(product);
     } catch (error) {
         res.status(500).json({ message: error.message });
     }
