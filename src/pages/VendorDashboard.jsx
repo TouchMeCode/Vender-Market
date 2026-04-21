@@ -72,6 +72,7 @@ export default function VendorDashboard() {
 
     const paidOrders = Array.isArray(orders) ? orders.filter(o => o.isPaid) : [];
     
+    // Revenue (Paid)
     const daily = paidOrders
       .filter(o => new Date(o.paidAt) >= todayStart)
       .reduce((sum, o) => sum + o.totalPrice, 0);
@@ -83,12 +84,13 @@ export default function VendorDashboard() {
       })
       .reduce((sum, o) => sum + o.totalPrice, 0);
 
-    const monthly = paidOrders
-      .filter(o => new Date(o.paidAt) >= thisMonthStart)
+    // Sales Volume (All)
+    const monthly = orders
+      .filter(o => new Date(o.createdAt) >= thisMonthStart)
       .reduce((sum, o) => sum + o.totalPrice, 0);
 
-    const yearly = paidOrders
-      .filter(o => new Date(o.paidAt) >= firstDayYear)
+    const yearly = orders
+      .filter(o => new Date(o.createdAt) >= firstDayYear)
       .reduce((sum, o) => sum + o.totalPrice, 0);
 
     const dailyTrend = yesterdayRevenue === 0 

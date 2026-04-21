@@ -78,7 +78,7 @@ export default function AdminPanel() {
 
     const paidOrders = orders.filter(o => o.isPaid);
     
-    // Revenue Calculations
+    // Revenue Calculations (Settled Funds Only)
     const daily = paidOrders
       .filter(o => new Date(o.paidAt) >= todayStart)
       .reduce((sum, o) => sum + o.totalPrice, 0);
@@ -101,12 +101,13 @@ export default function AdminPanel() {
       })
       .reduce((sum, o) => sum + o.totalPrice, 0);
 
-    const yearly = paidOrders
-      .filter(o => new Date(o.paidAt) >= new Date(now.getFullYear(), 0, 1))
+    // GTV & Performance (Inclusive of All Orders)
+    const yearly = orders
+      .filter(o => new Date(o.createdAt) >= new Date(now.getFullYear(), 0, 1))
       .reduce((sum, o) => sum + o.totalPrice, 0);
 
-    const totalGTV = paidOrders.reduce((sum, o) => sum + o.totalPrice, 0);
-    const totalTax = paidOrders.reduce((sum, o) => sum + (o.taxPrice || 0), 0);
+    const totalGTV = orders.reduce((sum, o) => sum + o.totalPrice, 0);
+    const totalTax = orders.reduce((sum, o) => sum + (o.taxPrice || 0), 0);
 
     // Trend Calculations
     const calcTrend = (current, previous) => {
