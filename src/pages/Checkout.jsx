@@ -36,7 +36,8 @@ export default function Checkout() {
   const handlePlaceOrder = async () => {
     try {
       const token = localStorage.getItem("vendorhub_token");
-      const res = await fetch(`${import.meta.env.VITE_API_URL}/orders`, {
+      const baseUrl = import.meta.env.VITE_API_URL.replace(/\/$/, "");
+      const res = await fetch(`${baseUrl}/orders`, {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',
@@ -66,7 +67,7 @@ export default function Checkout() {
             requested: taxInfo.requested,
             details: { name: taxInfo.name, taxId: taxInfo.taxId, address: taxInfo.address }
           },
-          paymentMethod: "PromptPay"
+          paymentMethod: paymentMethod
         })
       });
 
@@ -184,7 +185,14 @@ export default function Checkout() {
               </h2>
               <p style={{ color: 'var(--text-secondary)', marginBottom: '32px' }}>{t('payment_desc')}</p>
               
-              <PromptPayQR amount={logistics.total} />
+              {paymentMethod === "PromptPay" && <PromptPayQR amount={logistics.total} />}
+              {paymentMethod === "CashOnDelivery" && (
+                <div style={{ padding: '40px', background: '#f8fafc', borderRadius: '24px', textAlign: 'center', border: '2px dashed #cbd5e1' }}>
+                   <Truck size={48} color="#64748b" style={{ marginBottom: '16px' }} />
+                   <h4 style={{ fontWeight: 800 }}>{t('status_order_placed')}</h4>
+                   <p style={{ color: '#64748b', fontSize: '0.9rem' }}>{t('order_deployed_desc')}</p>
+                </div>
+              )}
 
               <div style={{ marginTop: '40px', textAlign: 'center' }}>
                 <button className="btn btn-primary" style={{ width: '100%', height: '60px' }} onClick={handlePlaceOrder}>

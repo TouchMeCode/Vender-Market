@@ -102,9 +102,17 @@ app.use('/api/products', productRoutes);
 app.use('/api/withdrawals', withdrawalRoutes);
 app.use('/api/notifications', notificationRoutes);
 
-// สร้าง Route เริ่มต้นสำหรับทดสอบ API (เช่นเดียวกับการยิงทดสอบบน Postman)
+// สร้าง Route เริ่มต้นสำหรับทดสอบ API
 app.get('/', (req, res) => {
     res.json({ message: "ยินดีต้อนรับสู่ VendorHub API ครับ!" });
+});
+
+// [Elite Handler] Catch-all 404 for API routes to prevent SPA fallback (Unexpected token <)
+app.use('/api/*', (req, res) => {
+    res.status(404).json({ 
+        success: false, 
+        message: `Elite Endpoint [${req.method}] ${req.originalUrl} not found in this node.` 
+    });
 });
 
 // เริ่มต้นเปิดเซิร์ฟเวอร์

@@ -5,7 +5,8 @@ import Pusher from 'pusher-js';
 const pusher = new Pusher(import.meta.env.VITE_PUSHER_KEY || 'PLACEHOLDER', {
   cluster: import.meta.env.VITE_PUSHER_CLUSTER || 'ap1',
   forceTLS: true,
-  enabledTransports: ['ws', 'wss'] // Disable sockjs fallback to prevent DNS errors on some networks
+  enabledTransports: ['ws', 'wss'],
+  disableStats: true // Optimization for Vercel energy/bandwidth
 });
 
 export default pusher;

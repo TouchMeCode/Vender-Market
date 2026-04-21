@@ -46,11 +46,12 @@ export default function AdminPanel() {
       const token = localStorage.getItem("vendorhub_token");
       const headers = { Authorization: `Bearer ${token}` };
       
+      const baseUrl = import.meta.env.VITE_API_URL.replace(/\/$/, "");
       const [ordersRes, usersRes, productsRes, disputeRes] = await Promise.all([
-        fetch(`${import.meta.env.VITE_API_URL}/orders`, { headers }).then(r => r.json()),
-        fetch(`${import.meta.env.VITE_API_URL}/users`, { headers }).then(r => r.json()),
-        fetch(`${import.meta.env.VITE_API_URL}/products`).then(r => r.json()),
-        fetch(`${import.meta.env.VITE_API_URL}/disputes`, { headers }).then(r => r.json())
+        fetch(`${baseUrl}/orders`, { headers }).then(r => r.json()),
+        fetch(`${baseUrl}/users`, { headers }).then(r => r.json()),
+        fetch(`${baseUrl}/products`).then(r => r.json()),
+        fetch(`${baseUrl}/disputes`, { headers }).then(r => r.json())
       ]);
       
       // Handle both raw array (old) and { data: [...] } (Elite 2.0)
@@ -126,7 +127,8 @@ export default function AdminPanel() {
   const handleToggleVerification = async (userId, currentState) => {
       try {
           const token = localStorage.getItem("vendorhub_token");
-          const res = await fetch(`${import.meta.env.VITE_API_URL}/users/${userId}/verify`, {
+          const baseUrl = import.meta.env.VITE_API_URL.replace(/\/$/, "");
+          const res = await fetch(`${baseUrl}/users/${userId}/verify`, {
               method: 'PATCH',
               headers: { 
                   'Content-Type': 'application/json',
@@ -150,7 +152,8 @@ export default function AdminPanel() {
   const handleApproveShop = async (shopId, status) => {
     try {
         const token = localStorage.getItem("vendorhub_token");
-        const res = await fetch(`${import.meta.env.VITE_API_URL}/shops/${shopId}/approve`, {
+        const baseUrl = import.meta.env.VITE_API_URL.replace(/\/$/, "");
+        const res = await fetch(`${baseUrl}/shops/${shopId}/approve`, {
             method: 'PUT',
             headers: { 
                 'Content-Type': 'application/json',

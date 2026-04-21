@@ -180,11 +180,9 @@ export default function VendorDashboard() {
       if (newProduct.images.length === 0) return alert("Please upload at least one image");
 
       const token = localStorage.getItem("vendorhub_token");
-      const cleanApiUrl = import.meta.env.VITE_API_URL.endsWith('/') 
-        ? import.meta.env.VITE_API_URL.slice(0, -1) 
-        : import.meta.env.VITE_API_URL;
+      const baseUrl = import.meta.env.VITE_API_URL.replace(/\/$/, "");
 
-      const res = await fetch(`${cleanApiUrl}/products`, {
+      const res = await fetch(`${baseUrl}/products/`, {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',
