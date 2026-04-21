@@ -7,7 +7,17 @@ const router = express.Router();
 
 const Order = require('../models/Order');
 const Product = require('../models/Product');
+const User = require('../models/User');
+const Transaction = require('../models/Transaction');
+const Notification = require('../models/Notification');
 const { protect } = require('../middleware/authMiddleware');
+
+// Utility: Generate Professional Order Number (e.g., VH-20240421-XXXX)
+const generateOrderNumber = () => {
+    const date = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+    const random = Math.floor(1000 + Math.random() * 9000);
+    return `VH-${date}-${random}`;
+};
 
 // 1. POST /api/orders/
 // ใช้สำหรับสร้างคำสั่งซื้อใหม่ (แบบ Global Logistics)
@@ -22,6 +32,7 @@ router.post('/', protect, async (req, res) => {
         // สร้าง Order ใหม่
         const order = new Order({
             user: req.user.id,
+            orderNumber: generateOrderNumber(),
             orderItems,
             shippingAddress,
             itemsPrice,
@@ -36,7 +47,6 @@ router.post('/', protect, async (req, res) => {
 
         // [Elite Economy] Handle Wallet Payment
         if (paymentMethod === 'EliteWallet') {
-            const User = require('../models/User');
             const userProfile = await User.findById(req.user.id);
             if (userProfile.walletBalance < totalPrice) {
                 return res.status(400).json({ message: "พลช (System): ยอดเงินใน Elite Wallet ไม่เพียงพอ กรุณาเติมเงินก่อนครับ" });
@@ -47,19 +57,27 @@ router.post('/', protect, async (req, res) => {
             await userProfile.save();
 
             // Record transaction
-            const Transaction = require('../models/Transaction');
             const transaction = new Transaction({
                 user: req.user.id,
                 amount: totalPrice,
                 type: 'debit',
-                description: `Payment for Order #${order._id}`,
+                description: `Payment for Order #${order.orderNumber}`,
                 source: 'Elite Wallet',
                 order: order._id // Linked directly
             });
             await transaction.save();
+
+            // Set as paid immediately
+            order.isPaid = true;
+            order.paidAt = Date.now();
         }
 
         const createdOrder = await order.save();
+
+        // [Marketplace Logic] If paid, process vendor payouts immediately
+        if (createdOrder.isPaid) {
+            await processVendorPayouts(createdOrder);
+        }
 
         // [Elite Phase F] Broadcast order to Admin & Vendor via Pusher
         if (req.triggerEvent) {
@@ -132,8 +150,13 @@ router.patch('/:id/status', protect, authorize('admin'), async (req, res) => {
         if (!order) return res.status(404).json({ message: "Order not found" });
 
         if (isPaid !== undefined) {
+            const wasPaid = order.isPaid;
             order.isPaid = isPaid;
-            if (isPaid) order.paidAt = Date.now();
+            if (isPaid && !wasPaid) {
+                 order.paidAt = Date.now();
+                 // [Elite Economics] Trigger Vendor Payouts
+                 await processVendorPayouts(order);
+            }
         }
         if (isDelivered !== undefined) {
             order.isDelivered = isDelivered;
@@ -215,5 +238,73 @@ router.get('/shop', protect, authorize('vendor'), async (req, res) => {
         res.status(500).json({ message: error.message });
     }
 });
+
+// 7. [Marketplace Economics Engine]
+// Logic to split funds between platform and vendors
+async function processVendorPayouts(order) {
+    try {
+        let totalCommission = 0;
+        let totalNet = 0;
+
+        // Group items by vendor to handle multi-vendor payments
+        const vendorEarnings = {}; // { vendorId: amount }
+
+        for (const item of order.orderItems) {
+            const product = await Product.findById(item.product).populate('vendor');
+            if (!product || !product.vendor) continue;
+
+            const vendor = product.vendor;
+            const itemTotal = item.price * item.quantity;
+            
+            // Use vendor specific commission or default
+            const rate = vendor.commissionRate || 5.0;
+            const commission = (itemTotal * rate) / 100;
+            const net = itemTotal - commission;
+
+            totalCommission += commission;
+            totalNet += net;
+
+            const vId = vendor._id.toString();
+            vendorEarnings[vId] = (vendorEarnings[vId] || 0) + net;
+        }
+
+        // Update Order Financials
+        order.commissionAmount = totalCommission;
+        order.vendorNetEarnings = totalNet;
+        await order.save();
+
+        // Credit Vendor Wallets & Create History
+        for (const [vId, amount] of Object.entries(vendorEarnings)) {
+            const vendor = await User.findById(vId);
+            if (!vendor) continue;
+
+            vendor.walletBalance += amount;
+            await vendor.save();
+
+            // Record income transaction
+            const incomeTx = new Transaction({
+                user: vId,
+                amount: amount,
+                type: 'credit',
+                description: `Sales revenue from Order #${order.orderNumber}`,
+                source: 'Marketplace Sale',
+                order: order._id
+            });
+            await incomeTx.save();
+
+            // Create Notification
+            const notice = new Notification({
+                user: vId,
+                title: 'New Sales Revenue!',
+                message: `You earned ${amount.toLocaleString()} ${order.currency} from order ${order.orderNumber}. Funds have been added to your wallet.`,
+                link: `/orders/${order._id}`,
+                type: 'Payment'
+            });
+            await notice.save();
+        }
+    } catch (err) {
+        console.error("Marketplace Payout Engine Error:", err);
+    }
+}
 
 module.exports = router;

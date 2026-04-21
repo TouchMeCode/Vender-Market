@@ -14,6 +14,8 @@ export default function VendorDashboard() {
   const [activeTab, setActiveTab] = useState("dashboard");
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [profile, setProfile] = useState(null);
+  const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
     fetchData();
@@ -39,15 +41,17 @@ export default function VendorDashboard() {
       const token = localStorage.getItem("vendorhub_token");
       const headers = { Authorization: `Bearer ${token}` };
       
-      const [ordersRes, productsRes, categoriesRes] = await Promise.all([
+      const [ordersRes, productsRes, categoriesRes, profileRes] = await Promise.all([
         fetch(`${import.meta.env.VITE_API_URL}/orders/shop`, { headers }).then(r => r.json()),
         fetch(`${import.meta.env.VITE_API_URL}/products/vendor`, { headers }).then(r => r.json()),
-        fetch(`${import.meta.env.VITE_API_URL}/products/categories`).then(r => r.json())
+        fetch(`${import.meta.env.VITE_API_URL}/products/categories`).then(r => r.json()),
+        fetch(`${import.meta.env.VITE_API_URL}/users/profile`, { headers }).then(r => r.json())
       ]);
       
       setOrders(Array.isArray(ordersRes) ? ordersRes : []);
       setProducts(Array.isArray(productsRes) ? productsRes : []);
       setCategories(Array.isArray(categoriesRes) ? categoriesRes : []);
+      setProfile(profileRes);
       setLoading(false);
     } catch (err) {
       console.error(err);
@@ -57,25 +61,39 @@ export default function VendorDashboard() {
 
   const calculateAnalytics = () => {
     const now = new Date();
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const firstDayMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const yesterdayStart = new Date(todayStart);
+    yesterdayStart.setDate(yesterdayStart.getDate() - 1);
+    
+    const thisMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);
     const firstDayYear = new Date(now.getFullYear(), 0, 1);
 
     const paidOrders = Array.isArray(orders) ? orders.filter(o => o.isPaid) : [];
     
     const daily = paidOrders
-      .filter(o => new Date(o.paidAt) >= today)
+      .filter(o => new Date(o.paidAt) >= todayStart)
+      .reduce((sum, o) => sum + o.totalPrice, 0);
+
+    const yesterdayRevenue = paidOrders
+      .filter(o => {
+          const d = new Date(o.paidAt);
+          return d >= yesterdayStart && d < todayStart;
+      })
       .reduce((sum, o) => sum + o.totalPrice, 0);
 
     const monthly = paidOrders
-      .filter(o => new Date(o.paidAt) >= firstDayMonth)
+      .filter(o => new Date(o.paidAt) >= thisMonthStart)
       .reduce((sum, o) => sum + o.totalPrice, 0);
 
     const yearly = paidOrders
       .filter(o => new Date(o.paidAt) >= firstDayYear)
       .reduce((sum, o) => sum + o.totalPrice, 0);
 
-    return { daily, monthly, yearly };
+    const dailyTrend = yesterdayRevenue === 0 
+        ? (daily > 0 ? 100 : 0) 
+        : ((daily - yesterdayRevenue) / yesterdayRevenue) * 100;
+
+    return { daily, yesterdayRevenue, dailyTrend, monthly, yearly };
   };
 
   const stats = calculateAnalytics();
@@ -195,6 +213,83 @@ export default function VendorDashboard() {
       });
   };
 
+  const handleUpdateProfile = async (e) => {
+    e.preventDefault();
+    setIsSaving(true);
+    try {
+        const token = localStorage.getItem("vendorhub_token");
+        const res = await fetch(`${import.meta.env.VITE_API_URL}/shops/profile`, {
+            method: 'PUT',
+            headers: { 
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}` 
+            },
+            body: JSON.stringify(profile)
+        });
+        if (res.ok) {
+            alert(t('save_success') || "Shop profile updated successfully!");
+            fetchData();
+        } else {
+            const data = await res.json();
+            alert(data.message || "Failed to update profile");
+        }
+    } catch (err) {
+        console.error("Update profile failed:", err);
+        alert("Error updating profile");
+    } finally {
+        setIsSaving(false);
+    }
+  };
+
+  const handleProfileImageUpload = async (e, type) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    setUploading(true);
+    const formData = new FormData();
+    formData.append('image', file);
+
+    try {
+        const token = localStorage.getItem("vendorhub_token");
+        const res = await fetch(`${import.meta.env.VITE_API_URL}/upload/product`, {
+            method: 'POST',
+            headers: { 'Authorization': `Bearer ${token}` },
+            body: formData
+        });
+        const data = await res.json();
+        if (res.ok) {
+            setProfile(prev => ({ ...prev, [type]: data.url }));
+        } else {
+            alert(data.message || "Upload failed");
+        }
+    } catch (err) {
+        console.error("Image upload error:", err);
+        alert("Error uploading image");
+    } finally {
+        setUploading(false);
+    }
+  };
+
+  const handleDeleteProduct = async (productId) => {
+      if (!window.confirm(t('confirm_delete') || "Are you sure you want to delete this product?")) return;
+      try {
+          const token = localStorage.getItem("vendorhub_token");
+          const res = await fetch(`${import.meta.env.VITE_API_URL}/products/${productId}`, {
+              method: 'DELETE',
+              headers: { 'Authorization': `Bearer ${token}` }
+          });
+          if (res.ok) {
+              fetchData();
+          } else {
+              const data = await res.json();
+              alert(data.message || "Failed to delete product");
+          }
+      } catch (err) {
+          console.error("Delete failed:", err);
+          alert("Error deleting product");
+      }
+  };
+
   if (loading) return <div className="loading-spinner"></div>;
 
   return (
@@ -230,6 +325,13 @@ export default function VendorDashboard() {
             <div className="sidebar-icon"><ShoppingBag size={20} /></div>
             <span className="sidebar-label">{t('my_collection')}</span>
           </div>
+          <div 
+            className={`sidebar-item ${activeTab === 'settings' ? 'active' : ''}`}
+            onClick={() => setActiveTab('settings')}
+          >
+            <div className="sidebar-icon"><SettingsIcon size={20} /></div>
+            <span className="sidebar-label">{t('shop_settings') || "My Storefront"}</span>
+          </div>
         </nav>
       </aside>
 
@@ -251,22 +353,23 @@ export default function VendorDashboard() {
               <div className="analytics-card">
                 <p className="card-title">{t('today_revenue')}</p>
                 <h2 className="card-value">{formatPrice(stats.daily)}</h2>
-                <div className="card-trend trend-up">
-                  <TrendingUp size={14} /> +12.5% {language === 'th' ? 'เทียบกับเมื่อวาน' : 'vs yesterday'}
+                <div className={`card-trend ${stats.dailyTrend >= 0 ? 'trend-up' : 'trend-down'}`}>
+                  {stats.dailyTrend >= 0 ? <TrendingUp size={14} /> : <TrendingUp size={14} style={{ transform: 'rotate(180deg)' }} />}
+                  {stats.dailyTrend.toFixed(1)}% vs yesterday
                 </div>
               </div>
               <div className="analytics-card">
                 <p className="card-title">{t('monthly_revenue')}</p>
                 <h2 className="card-value">{formatPrice(stats.monthly)}</h2>
                 <div className="card-trend trend-up">
-                  <TrendingUp size={14} /> {t('analytics_peak')}
+                  <Activity size={14} /> {t('analytics_peak') || "Real-time Fiscal Sync"}
                 </div>
               </div>
               <div className="analytics-card">
                 <p className="card-title">{t('yearly_revenue')}</p>
                 <h2 className="card-value">{formatPrice(stats.yearly)}</h2>
                 <div className="card-trend trend-up">
-                  <TrendingUp size={14} /> 98% {t('customer_satisfaction')}
+                  <ShieldCheck size={14} /> {t('verified_merchant') || "Verified Elite Merchant"}
                 </div>
               </div>
             </div>
@@ -454,13 +557,128 @@ export default function VendorDashboard() {
             <div className="product-grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))' }}>
               {Array.isArray(products) && products.map(p => (
                 <div key={p._id} className="analytics-card" style={{ padding: '12px' }}>
-                  <img src={p.images?.[0] || 'https://via.placeholder.com/150'} alt={p.name} style={{ width: '100%', height: '150px', objectFit: 'cover', borderRadius: '8px', marginBottom: '12px' }} />
+                  <img 
+                    src={p.images?.[0]?.startsWith('http') 
+                        ? p.images[0] 
+                        : `${import.meta.env.VITE_API_URL.replace('/api', '')}${p.images?.[0] || '/uploads/placeholder.png'}`} 
+                    alt={p.name} 
+                    style={{ width: '100%', height: '150px', objectFit: 'cover', borderRadius: '8px', marginBottom: '12px' }} 
+                  />
                   <p style={{ fontWeight: 700, margin: 0 }}>{p.name}</p>
-                  <p style={{ color: 'var(--teal)', fontWeight: 800 }}>{formatPrice(p.price)}</p>
-                  <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{t('stock')}: {p.stock}</p>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '8px' }}>
+                     <div>
+                       <p style={{ color: 'var(--teal)', fontWeight: 800, margin: 0 }}>{formatPrice(p.price)}</p>
+                       <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', margin: 0 }}>{t('stock')}: {p.stock}</p>
+                     </div>
+                     <button className="btn btn-sm btn-outline" style={{ color: 'red', borderColor: '#fee2e2', padding: '4px 8px' }} onClick={() => handleDeleteProduct(p._id)}>
+                       🗑️
+                     </button>
+                  </div>
                 </div>
               ))}
+              {products.length === 0 && (
+                 <p style={{ color: 'var(--text-secondary)' }}>You haven't listed any products yet.</p>
+              )}
             </div>
+          </div>
+        )}
+
+        {activeTab === 'settings' && profile && (
+          <div className="card" style={{ padding: '40px' }}>
+            <h3>{t('shop_settings') || "Storefront Customization"}</h3>
+            <p style={{ color: 'var(--text-secondary)', marginBottom: '32px' }}>Personalize how customers see your brand.</p>
+
+            <form onSubmit={handleUpdateProfile}>
+               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px', marginBottom: '24px' }}>
+                  <div className="form-group">
+                    <label>{t('shop_name') || "Shop Display Name"}</label>
+                    <input 
+                       type="text" 
+                       className="form-control" 
+                       value={profile.shopName || profile.username || ""} 
+                       onChange={e => setProfile({...profile, shopName: e.target.value})} 
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>{t('shop_status') || "Account Status"}</label>
+                    <div style={{ padding: '10px 15px', background: '#f8fafc', borderRadius: '8px', fontSize: '0.85rem' }}>
+                       <span className={`badge ${profile.shopStatus === 'approved' ? 'badge-success' : 'badge-danger'}`}>
+                         {profile.shopStatus?.toUpperCase() || 'PENDING'}
+                       </span>
+                    </div>
+                  </div>
+               </div>
+
+               <div className="form-group" style={{ marginBottom: '24px' }}>
+                  <label>{t('shop_bio') || "Store Description / Bio"}</label>
+                  <textarea 
+                    className="form-control" 
+                    rows="4" 
+                    value={profile.shopDescription || ""} 
+                    onChange={e => setProfile({...profile, shopDescription: e.target.value})}
+                    placeholder="Tell your story..."
+                  ></textarea>
+               </div>
+
+               <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr', gap: '24px', marginBottom: '32px' }}>
+                  <div>
+                    <label>{t('shop_banner') || "Store Header Banner (1200x300 recommended)"}</label>
+                    <div style={{ 
+                      width: '100%', height: '120px', background: '#f1f5f9', borderRadius: '12px',
+                      backgroundImage: profile.shopBanner ? `url(${profile.shopBanner.startsWith('http') ? profile.shopBanner : `${import.meta.env.VITE_API_URL.replace('/api', '')}${profile.shopBanner}`})` : 'none',
+                      backgroundSize: 'cover', backgroundPosition: 'center', marginBottom: '12px',
+                      border: '2px dashed #cbd5e1', display: 'flex', alignItems: 'center', justifyContent: 'center'
+                    }}>
+                      {!profile.shopBanner && <span style={{ color: '#94a3b8' }}>No Banner Set</span>}
+                    </div>
+                    <input type="file" onChange={(e) => handleProfileImageUpload(e, 'shopBanner')} />
+                  </div>
+                  <div>
+                    <label>{t('shop_logo') || "Store Avatar / Logo"}</label>
+                    <div style={{ 
+                       width: '100px', height: '100px', borderRadius: '50%', background: '#f1f5f9',
+                       backgroundImage: profile.shopLogo ? `url(${profile.shopLogo.startsWith('http') ? profile.shopLogo : `${import.meta.env.VITE_API_URL.replace('/api', '')}${profile.shopLogo}`})` : 'none',
+                       backgroundSize: 'cover', marginBottom: '12px', border: '2px solid #e2e8f0',
+                       display: 'flex', alignItems: 'center', justifyContent: 'center'
+                    }}>
+                       {!profile.shopLogo && <span style={{ fontSize: '2rem' }}>🏢</span>}
+                    </div>
+                    <input type="file" onChange={(e) => handleProfileImageUpload(e, 'shopLogo')} />
+                  </div>
+               </div>
+
+               <h4 style={{ marginBottom: '20px' }}>Social Presence</h4>
+               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '16px', marginBottom: '40px' }}>
+                  <div className="form-group">
+                    <label>Facebook</label>
+                    <input 
+                      type="text" className="form-control" 
+                      value={profile.socialLinks?.facebook || ""} 
+                      onChange={e => setProfile({...profile, socialLinks: {...profile.socialLinks, facebook: e.target.value}})} 
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>Instagram</label>
+                    <input 
+                      type="text" className="form-control" 
+                      value={profile.socialLinks?.instagram || ""} 
+                      onChange={e => setProfile({...profile, socialLinks: {...profile.socialLinks, instagram: e.target.value}})} 
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>LINE ID</label>
+                    <input 
+                      type="text" className="form-control" 
+                      value={profile.socialLinks?.line || ""} 
+                      onChange={e => setProfile({...profile, socialLinks: {...profile.socialLinks, line: e.target.value}})} 
+                    />
+                  </div>
+               </div>
+
+               <button type="submit" className="btn btn-teal" disabled={isSaving}>
+                  {isSaving ? "Saving Elite State..." : "Commit Shop Profile"}
+               </button>
+            </form>
           </div>
         )}
       </main>

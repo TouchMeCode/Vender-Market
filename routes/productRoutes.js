@@ -157,4 +157,24 @@ router.post('/', protect, authorize('vendor'), async (req, res) => {
     }
 });
 
+// DELETE /:id (Delete product)
+router.delete('/:id', protect, async (req, res) => {
+    try {
+        const product = await Product.findById(req.params.id);
+        if (!product) {
+            return res.status(404).json({ message: 'Product not found' });
+        }
+
+        // Allow deletion if user is admin OR the vendor who owns the product
+        if (req.user.role !== 'admin' && product.vendor.toString() !== req.user.id.toString()) {
+            return res.status(403).json({ message: 'Unauthorized: You can only delete your own products.' });
+        }
+
+        await product.deleteOne();
+        res.json({ message: 'Product removed successfully' });
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+});
+
 module.exports = router;

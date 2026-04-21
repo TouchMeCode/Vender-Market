@@ -66,6 +66,44 @@ const userSchema = new mongoose.Schema({
     elitePoints: {
         type: Number,
         default: 0
+    },
+    // ข้อมูลร้านค้า (สำหรับ Vendor เท่านั้น)
+    shopName: {
+        type: String,
+        trim: true
+    },
+    shopDescription: {
+        type: String,
+        default: ""
+    },
+    shopBanner: {
+        type: String,
+        default: ""
+    },
+    shopLogo: {
+        type: String,
+        default: ""
+    },
+    shopStatus: {
+        type: String,
+        enum: ['pending', 'approved', 'suspended'],
+        default: 'pending'
+    },
+    socialLinks: {
+        facebook: { type: String, default: "" },
+        instagram: { type: String, default: "" },
+        line: { type: String, default: "" }
+    },
+    // ข้อมูลธุรกรรมและการจ่ายเงิน (Vendor Financials)
+    taxId: { type: String, default: "" },
+    commissionRate: { 
+        type: Number, 
+        default: 5.0 // Default 5% platform fee
+    },
+    bankDetails: {
+        bankName: { type: String, default: "" },
+        accountNumber: { type: String, default: "" },
+        accountName: { type: String, default: "" }
     }
 }, { 
     timestamps: true // สร้าง createdAt และ updatedAt ให้อัตโนมัติ

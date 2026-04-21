@@ -66,28 +66,60 @@ export default function AdminPanel() {
 
   const calculateAnalytics = () => {
     const now = new Date();
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const firstDayMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-    const firstDayYear = new Date(now.getFullYear(), 0, 1);
+    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const yesterdayStart = new Date(todayStart);
+    yesterdayStart.setDate(yesterdayStart.getDate() - 1);
+    
+    const thisMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+    const lastMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const lastMonthEnd = new Date(now.getFullYear(), now.getMonth(), 0);
 
     const paidOrders = orders.filter(o => o.isPaid);
     
+    // Revenue Calculations
     const daily = paidOrders
-      .filter(o => new Date(o.paidAt) >= today)
+      .filter(o => new Date(o.paidAt) >= todayStart)
+      .reduce((sum, o) => sum + o.totalPrice, 0);
+
+    const yesterdayRevenue = paidOrders
+      .filter(o => {
+          const d = new Date(o.paidAt);
+          return d >= yesterdayStart && d < todayStart;
+      })
       .reduce((sum, o) => sum + o.totalPrice, 0);
 
     const monthly = paidOrders
-      .filter(o => new Date(o.paidAt) >= firstDayMonth)
+      .filter(o => new Date(o.paidAt) >= thisMonthStart)
+      .reduce((sum, o) => sum + o.totalPrice, 0);
+
+    const lastMonthRevenue = paidOrders
+      .filter(o => {
+          const d = new Date(o.paidAt);
+          return d >= lastMonthStart && d <= lastMonthEnd;
+      })
       .reduce((sum, o) => sum + o.totalPrice, 0);
 
     const yearly = paidOrders
-      .filter(o => new Date(o.paidAt) >= firstDayYear)
+      .filter(o => new Date(o.paidAt) >= new Date(now.getFullYear(), 0, 1))
       .reduce((sum, o) => sum + o.totalPrice, 0);
 
     const totalGTV = paidOrders.reduce((sum, o) => sum + o.totalPrice, 0);
     const totalTax = paidOrders.reduce((sum, o) => sum + (o.taxPrice || 0), 0);
 
-    return { daily, monthly, yearly, totalGTV, totalTax };
+    // Trend Calculations
+    const calcTrend = (current, previous) => {
+        if (previous === 0) return current > 0 ? 100 : 0;
+        return ((current - previous) / previous) * 100;
+    };
+
+    const dailyTrend = calcTrend(daily, yesterdayRevenue);
+    const monthlyTrend = calcTrend(monthly, lastMonthRevenue);
+
+    return { 
+        daily, yesterdayRevenue, dailyTrend,
+        monthly, lastMonthRevenue, monthlyTrend,
+        yearly, totalGTV, totalTax 
+    };
   };
 
   const handleToggleVerification = async (userId, currentState) => {
@@ -111,6 +143,70 @@ export default function AdminPanel() {
       } catch (err) {
           console.error("Verification toggle failed:", err);
           alert("Network error during verification");
+      }
+  };
+
+  const handleApproveShop = async (shopId, status) => {
+    try {
+        const token = localStorage.getItem("vendorhub_token");
+        const res = await fetch(`${import.meta.env.VITE_API_URL}/shops/${shopId}/approve`, {
+            method: 'PUT',
+            headers: { 
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}` 
+            },
+            body: JSON.stringify({ status })
+        });
+        
+        if (res.ok) {
+            fetchData();
+        } else {
+            const data = await res.json();
+            alert(data.message || "Approval failed");
+        }
+    } catch (err) {
+        console.error("Shop approval failed:", err);
+        alert("Network error during approval");
+    }
+  };
+
+  const handleDeleteProduct = async (productId) => {
+      if (!window.confirm("Are you sure you want to delete this product?")) return;
+      try {
+          const token = localStorage.getItem("vendorhub_token");
+          const res = await fetch(`${import.meta.env.VITE_API_URL}/products/${productId}`, {
+              method: 'DELETE',
+              headers: { 'Authorization': `Bearer ${token}` }
+          });
+          if (res.ok) {
+              fetchData();
+          } else {
+              const data = await res.json();
+              alert(data.message || "Failed to delete product");
+          }
+      } catch (err) {
+          console.error("Delete failed:", err);
+          alert("Error deleting product");
+      }
+  };
+
+  const handleDeleteUser = async (userId) => {
+      if (!window.confirm("Are you sure you want to permanently delete this user?")) return;
+      try {
+          const token = localStorage.getItem("vendorhub_token");
+          const res = await fetch(`${import.meta.env.VITE_API_URL}/users/${userId}`, {
+              method: 'DELETE',
+              headers: { 'Authorization': `Bearer ${token}` }
+          });
+          if (res.ok) {
+              fetchData();
+          } else {
+              const data = await res.json();
+              alert(data.message || "Failed to delete user");
+          }
+      } catch (err) {
+          console.error("Delete failed:", err);
+          alert("Error deleting user");
       }
   };
 
@@ -145,6 +241,13 @@ export default function AdminPanel() {
             <span className="sidebar-label">{t('customer_hub').split(' ')[1] || 'Users'}</span>
           </div>
           <div 
+            className={`sidebar-item ${activeTab === 'products' ? 'active' : ''}`}
+            onClick={() => setActiveTab('products')}
+          >
+            <div className="sidebar-icon"><Package size={20} /></div>
+            <span className="sidebar-label">Products</span>
+          </div>
+          <div 
             className={`sidebar-item ${activeTab === 'orders' ? 'active' : ''}`}
             onClick={() => setActiveTab('orders')}
           >
@@ -166,6 +269,18 @@ export default function AdminPanel() {
             <span className="sidebar-label">{t('hub_support').split(' ')[1]}</span>
             {disputes.filter(d => d.status === 'admin_review').length > 0 && (
               <span className="cart-badge" style={{ position: 'static', marginLeft: '5px' }}>{disputes.filter(d => d.status === 'admin_review').length}</span>
+            )}
+          </div>
+          <div 
+            className={`sidebar-item ${activeTab === 'shops' ? 'active' : ''}`}
+            onClick={() => setActiveTab('shops')}
+          >
+            <div className="sidebar-icon"><Globe size={20} /></div>
+            <span className="sidebar-label">{t('store_approvals') || "Store Approvals"}</span>
+            {users.filter(u => u.role === 'vendor' && u.shopStatus === 'pending').length > 0 && (
+              <span className="cart-badge" style={{ position: 'static', marginLeft: '5px', background: 'var(--teal)' }}>
+                {users.filter(u => u.role === 'vendor' && u.shopStatus === 'pending').length}
+              </span>
             )}
           </div>
         </nav>
@@ -191,55 +306,40 @@ export default function AdminPanel() {
               <div className="analytics-card">
                 <p className="card-title">{t('today_revenue')}</p>
                 <h2 className="card-value">{formatPrice(stats.daily)}</h2>
-                <div className="card-trend trend-up">
-                  <TrendingUp size={14} /> +12.5% vs yesterday
+                <div className={`card-trend ${stats.dailyTrend >= 0 ? 'trend-up' : 'trend-down'}`}>
+                  {stats.dailyTrend >= 0 ? <TrendingUp size={14} /> : <TrendingUp size={14} style={{ transform: 'rotate(180deg)' }} />}
+                  {stats.dailyTrend.toFixed(1)}% vs yesterday
                 </div>
               </div>
               <div className="analytics-card">
                 <p className="card-title">{t('monthly_revenue')}</p>
                 <h2 className="card-value">{formatPrice(stats.monthly)}</h2>
-                <div className="card-trend trend-up">
-                  <TrendingUp size={14} /> +4.2% peak season
+                <div className={`card-trend ${stats.monthlyTrend >= 0 ? 'trend-up' : 'trend-down'}`}>
+                  {stats.monthlyTrend >= 0 ? <TrendingUp size={14} /> : <TrendingUp size={14} style={{ transform: 'rotate(180deg)' }} />}
+                  {stats.monthlyTrend.toFixed(1)}% vs last month
                 </div>
               </div>
               <div className="analytics-card">
                 <p className="card-title">{t('yearly_revenue')}</p>
                 <h2 className="card-value">{formatPrice(stats.yearly)}</h2>
                 <div className="card-trend trend-up">
-                  <TrendingUp size={14} /> Target achieved early
+                  <Activity size={14} /> {t('analytics_peak') || "Real-time Fiscal Audit"}
                 </div>
               </div>
             </div>
 
-            <div className="product-grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))' }}>
-               {Array.isArray(products) && products.map(p => (
-                 <div key={p._id} className="analytics-card" style={{ padding: '12px' }}>
-                   <img 
-                    src={p.images?.[0]?.startsWith('http') 
-                        ? p.images[0] 
-                        : `${import.meta.env.VITE_API_URL.replace('/api', '')}${p.images?.[0] || '/uploads/placeholder.png'}`} 
-                    alt={p.name} 
-                    style={{ width: '100%', height: '150px', objectFit: 'cover', borderRadius: '8px', marginBottom: '12px' }} 
-                   />
-                   <p style={{ fontWeight: 700, margin: 0 }}>{p.name}</p>
-                   <p style={{ color: 'var(--teal)', fontWeight: 800 }}>{formatPrice(p.price)}</p>
-                   <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{t('stock')}: {p.stock}</p>
-                 </div>
-               ))}
-             </div>
-
-            <div className="analytics-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(400px, 1fr))' }}>
+            <div className="analytics-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(400px, 1fr))', marginTop: '32px' }}>
               <div className="analytics-card" style={{ background: '#f8fafc' }}>
                 <p className="card-title">Accumulated GTV</p>
                 <h2 className="card-value" style={{ fontSize: '2.5rem', color: 'var(--teal)' }}>
                   {formatPrice(stats.totalGTV)}
                 </h2>
-                <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Simulated across 7 global currencies.</p>
+                <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Total settlement across all confirmed marketplace orders.</p>
               </div>
               <div className="analytics-card">
                 <p className="card-title">Tax Compliance Volume</p>
                 <h2 className="card-value">{formatPrice(stats.totalTax)}</h2>
-                <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>VAT & Global Logistics Taxes collected.</p>
+                <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Total taxes and platform fees collected for international logistics.</p>
               </div>
             </div>
           </>
@@ -256,6 +356,7 @@ export default function AdminPanel() {
                     <th>Email</th>
                     <th>Role</th>
                     <th>Elite Status</th>
+                    <th>Management</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -273,8 +374,56 @@ export default function AdminPanel() {
                           <span style={{ color: 'var(--text-muted)' }}>Standard</span>
                         )}
                       </td>
+                      <td>
+                         <button className="btn btn-sm btn-outline" style={{ color: '#ef4444', borderColor: '#fee2e2' }} onClick={() => handleDeleteUser(u._id)}>
+                            Delete
+                         </button>
+                      </td>
                     </tr>
                   ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'products' && (
+          <div className="card" style={{ padding: '40px' }}>
+            <h3 style={{ marginBottom: '24px' }}>Marketplace Inventory Management</h3>
+            <div className="table-responsive">
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>Image</th>
+                    <th>Name</th>
+                    <th>Price</th>
+                    <th>Stock</th>
+                    <th>Management</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {products.map(p => (
+                    <tr key={p._id}>
+                      <td>
+                         <img 
+                           src={p.images?.[0]?.startsWith('http') ? p.images[0] : `${import.meta.env.VITE_API_URL.replace('/api', '')}${p.images?.[0] || '/uploads/placeholder.png'}`} 
+                           alt={p.name} 
+                           style={{ width: '40px', height: '40px', borderRadius: '4px', objectFit: 'cover' }} 
+                         />
+                      </td>
+                      <td style={{ fontWeight: 700 }}>{p.name}</td>
+                      <td style={{ color: 'var(--teal)', fontWeight: 800 }}>{formatPrice(p.price)}</td>
+                      <td>{p.stock}</td>
+                      <td>
+                         <button className="btn btn-sm btn-outline" style={{ color: '#ef4444', borderColor: '#fee2e2' }} onClick={() => handleDeleteProduct(p._id)}>
+                            Delete
+                         </button>
+                      </td>
+                    </tr>
+                  ))}
+                  {products.length === 0 && (
+                     <tr><td colSpan="5" style={{ textAlign: 'center', padding: '20px' }}>No products found.</td></tr>
+                  )}
                 </tbody>
               </table>
             </div>
@@ -396,6 +545,81 @@ export default function AdminPanel() {
                       </td>
                     </tr>
                   ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'shops' && (
+          <div className="card" style={{ padding: '40px' }}>
+            <h3 style={{ marginBottom: '24px' }}>Marketplace Store Approvals</h3>
+            <p style={{ color: 'var(--text-secondary)', marginBottom: '32px' }}>Review pending vendor shop profiles before they go live on the storefront.</p>
+            
+            <div className="table-responsive">
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>Shop / Vendor</th>
+                    <th>Date Joined</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {users.filter(u => u.role === 'vendor').map(u => (
+                    <tr key={u._id}>
+                      <td>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                          <div style={{ 
+                            width: '40px', height: '40px', borderRadius: '8px', 
+                            background: '#f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                            overflow: 'hidden'
+                          }}>
+                             {u.shopLogo ? (
+                               <img src={u.shopLogo.startsWith('http') ? u.shopLogo : `${import.meta.env.VITE_API_URL.replace('/api', '')}${u.shopLogo}`} style={{ width: '100%', height: '100%', objectFit: 'cover' }} alt="Logo" />
+                             ) : (
+                               <span style={{ fontSize: '1.2rem' }}>🏢</span>
+                             )}
+                          </div>
+                          <div>
+                            <div style={{ fontWeight: 700 }}>{u.shopName || u.username}</div>
+                            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{u.email}</div>
+                          </div>
+                        </div>
+                      </td>
+                      <td>{new Date(u.createdAt).toLocaleDateString()}</td>
+                      <td>
+                        <span className={`badge ${u.shopStatus === 'approved' ? 'badge-success' : (u.shopStatus === 'suspended' ? 'badge-danger' : 'badge-light')}`}>
+                          {u.shopStatus?.toUpperCase() || 'PENDING'}
+                        </span>
+                      </td>
+                      <td>
+                        <div style={{ display: 'flex', gap: '8px' }}>
+                          {u.shopStatus !== 'approved' && (
+                            <button className="btn btn-sm btn-teal" onClick={() => handleApproveShop(u._id, 'approved')}>
+                              Approve
+                            </button>
+                          )}
+                          {u.shopStatus !== 'suspended' && (
+                            <button className="btn btn-sm btn-outline" style={{ color: '#ef4444', borderColor: '#fee2e2' }} onClick={() => handleApproveShop(u._id, 'suspended')}>
+                              Suspend
+                            </button>
+                          )}
+                          <button className="btn btn-sm btn-outline" onClick={() => window.open(`/shops/${u._id}`, '_blank')}>
+                             View Profile
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                  {users.filter(u => u.role === 'vendor').length === 0 && (
+                    <tr>
+                      <td colSpan="4" style={{ textAlign: 'center', padding: '40px', color: 'var(--text-secondary)' }}>
+                        No vendors found in the directory.
+                      </td>
+                    </tr>
+                  )}
                 </tbody>
               </table>
             </div>

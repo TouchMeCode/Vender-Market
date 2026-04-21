@@ -65,6 +65,19 @@ const orderSchema = new mongoose.Schema({
         required: true,
         default: 0.0
     },
+    // สรุปการเงินสำหรับ Marketplace (Elite Economics)
+    orderNumber: {
+        type: String,
+        unique: true
+    },
+    commissionAmount: { 
+        type: Number,
+        default: 0.0
+    },
+    vendorNetEarnings: {
+        type: Number,
+        default: 0.0
+    },
     // สกุลเงินที่ใช้ตอนสั่งซื้อ (Global Trade Support)
     currency: {
         type: String,

@@ -58,7 +58,8 @@ export default function ProductsSearch() {
       id: product._id,
       name: product.name,
       price: product.price,
-      image: product.images?.[0] || 'https://via.placeholder.com/300'
+      image: product.images?.[0] || 'https://via.placeholder.com/300',
+      vendor: product.vendor
     });
     addToast(`"${product.name}" ${t("added_to_cart") || "added to cart!"}`);
   };
@@ -153,6 +154,15 @@ export default function ProductsSearch() {
                 >
                   <ShoppingCart size={16} />
                 </button>
+              </div>
+              <div style={{ marginTop: '10px', fontSize: '0.7rem', color: 'var(--text-muted)' }}>
+                {t('sold_by')} <span 
+                  className="brand-link" 
+                  style={{ color: 'var(--teal)', fontWeight: 600, cursor: 'pointer', textDecoration: 'underline' }}
+                  onClick={(e) => { e.stopPropagation(); navigate(`/shops/${product.vendor?._id}`); }}
+                >
+                  {product.vendor?.username || 'Elite Designer'}
+                </span>
               </div>
             </div>
           </div>

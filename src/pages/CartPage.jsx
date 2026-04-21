@@ -7,22 +7,7 @@ export default function CartPage() {
   const { t, formatPrice, language } = useSettings();
   const navigate = useNavigate();
 
-  // Group items by vendor if vendor information is available
-  const groupedItems = items.reduce((acc, item) => {
-    const vendorName = item.vendor?.username || 'General Vendor';
-    if (!acc[vendorName]) acc[acc.length] = { name: vendorName, items: [] };
-    
-    // Find the vendor group index
-    let vendorIndex = acc.findIndex(g => g.name === vendorName);
-    if (vendorIndex === -1) {
-        acc.push({ name: vendorName, items: [item] });
-    } else {
-        acc[vendorIndex].items.push(item);
-    }
-    return acc;
-  }, []);
-
-  // Simplified grouping fix
+  // Group items by vendor
   const vendorsMap = {};
   items.forEach(item => {
     const vName = item.vendor?.username || 'General Vendor';
@@ -66,8 +51,15 @@ export default function CartPage() {
               </div>
               <div className="cart-items-list" style={{ padding: '0 16px' }}>
                 {vendorItems.map((item) => (
-                  <div key={item.id + JSON.stringify(item.selectedVariant)} className="cart-item" style={{ padding: '16px 8px', borderBottom: '1px solid #f8fafc' }}>
-                    <img src={item.image} alt={item.name} className="cart-item-image" style={{ width: '80px', height: '80px', borderRadius: '8px', objectFit: 'cover' }} />
+                  <div key={item.id + (item.selectedVariant ? JSON.stringify(item.selectedVariant) : '')} className="cart-item" style={{ padding: '16px 8px', borderBottom: '1px solid #f8fafc' }}>
+                    <img 
+                      src={item.image?.startsWith('http') 
+                        ? item.image 
+                        : `${import.meta.env.VITE_API_URL.replace('/api', '')}${item.image || '/uploads/placeholder.png'}`} 
+                      alt={item.name} 
+                      className="cart-item-image" 
+                      style={{ width: '80px', height: '80px', borderRadius: '8px', objectFit: 'cover' }} 
+                    />
                     <div className="cart-item-info">
                       <h4 style={{ fontSize: '1.1rem', marginBottom: '4px' }}>{item.name}</h4>
                       {item.selectedVariant && (

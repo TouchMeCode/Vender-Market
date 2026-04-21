@@ -18,7 +18,8 @@ export default function ProductDetails() {
 
   useEffect(() => {
     setLoading(true);
-    // Standard API Resolution
+    setProduct(null); // Clear previous product to avoid stale add-to-cart actions
+    
     fetch(`${import.meta.env.VITE_API_URL}/products/${id}`)
       .then(res => {
         if (!res.ok) throw new Error("Product not found");
@@ -26,11 +27,10 @@ export default function ProductDetails() {
       })
       .then(data => {
         setProduct(data);
-        // [Elite Phase G] Initialize default selection
         if (data.attributes && data.attributes.length > 0) {
             const initial = {};
             data.attributes.forEach(attr => {
-                const firstVal = data.variants.length > 0 ? data.variants[0].values[attr] : null;
+                const firstVal = data.variants?.length > 0 ? data.variants[0].values[attr] : null;
                 if (firstVal) initial[attr] = firstVal;
             });
             setSelectedAttributes(initial);
@@ -58,12 +58,15 @@ export default function ProductDetails() {
   };
 
   const handleAddToCart = () => {
+    if (!product) return;
+    
     addToCart({
       id: product._id,
       name: product.name,
       price: currentVariant ? currentVariant.price : product.price,
       selectedVariant: currentVariant ? currentVariant.values : null,
-      image: product.images?.[0] || 'https://via.placeholder.com/300'
+      image: product.images?.[0] || 'https://via.placeholder.com/300',
+      vendor: product.vendor // Essential for grouping in CartPage
     });
     const msg = currentVariant 
         ? `"${product.name} (${Object.values(currentVariant.values).join(', ')})"`
@@ -156,7 +159,13 @@ export default function ProductDetails() {
                   </div>
                   <div className="sold-by-brand">
                     <span>{t('sold_by')}</span>
-                    <span className="brand-link" style={{ fontSize: '1rem' }}>{product.vendor?.username || 'Elite Partner'}</span>
+                    <span 
+                      className="brand-link" 
+                      style={{ fontSize: '1rem', cursor: 'pointer', color: 'var(--teal)', textDecoration: 'underline' }}
+                      onClick={() => navigate(`/shops/${product.vendor?._id}`)}
+                    >
+                      {product.vendor?.username || 'Elite Partner'}
+                    </span>
                     <span style={{ color: 'var(--success)', fontSize: '0.9rem' }}>✔ {t('verified')}</span>
                   </div>
                 </div>
