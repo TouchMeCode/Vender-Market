@@ -37,6 +37,27 @@ app.use(express.json({ limit: '5mb' }));
 app.use(express.urlencoded({ extended: true, limit: '5mb' }));
 app.use(cors());
 
+// [Security] NoSQL Injection Shield
+// Recursive function to strip any keys starting with $
+const sanitizeData = (data) => {
+  if (data instanceof Object) {
+    for (const key in data) {
+      if (key.startsWith('$')) {
+        delete data[key];
+      } else if (data[key] instanceof Object) {
+        sanitizeData(data[key]);
+      }
+    }
+  }
+};
+
+app.use((req, res, next) => {
+  sanitizeData(req.body);
+  sanitizeData(req.query);
+  sanitizeData(req.params);
+  next();
+});
+
 // Serve Static Files for Uploads
 app.use('/uploads', express.static(path.join(__dirname, 'public/uploads')));
 
@@ -49,6 +70,8 @@ const ordersRouter = require('./routes/ordersRouter');
 const disputeRoutes = require('./routes/disputeRoutes');
 const transactionRoutes = require('./routes/transactionRoutes');
 const uploadRouter = require('./routes/uploadRouter');
+const withdrawalRoutes = require('./routes/withdrawalRoutes');
+const notificationRoutes = require('./routes/notificationRoutes');
 const pusher = require('./utils/pusher');
 
 // ส่งต่อ pusher object ไปยัง routes ต่างๆ ผ่าน req แทน io (Vercel Compatibility)
@@ -70,6 +93,8 @@ app.use('/api/transactions', transactionRoutes);
 app.use('/api/upload', uploadRouter);
 app.use('/api/users', userRoutes);
 app.use('/api/products', productRoutes);
+app.use('/api/withdrawals', withdrawalRoutes);
+app.use('/api/notifications', notificationRoutes);
 
 // สร้าง Route เริ่มต้นสำหรับทดสอบ API (เช่นเดียวกับการยิงทดสอบบน Postman)
 app.get('/', (req, res) => {

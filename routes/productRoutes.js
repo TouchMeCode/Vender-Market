@@ -3,16 +3,35 @@ const router = express.Router(); // สร้างตัวจัดการ�
 const Product = require('../models/Product'); // ดึง Model ของ Product มาใช้งาน
 const Category = require('../models/Category'); // ดึง Model ของ Category (หมวดหมู่สินค้า)
 const User = require('../models/User'); // ดึง Model ของ User (เพื่อหาข้อมูลผู้ขาย)
+const Review = require('../models/Review'); // ดึง Model ของ Review มาใช้งาน (Elite Standalone)
 
 // GET all products: ดึงข้อมูลสินค้าทั้งหมด
 router.get('/', async (req, res) => {
     try {
+        const page = parseInt(req.query.page) || 1;
+        const limit = parseInt(req.query.limit) || 20;
+        const skip = (page - 1) * limit;
+
+        const count = await Product.countDocuments();
+        
         // หาข้อมูลสินค้าทั้งหมด พร้อมดึงข้อมูลผู้ขาย (ชื่อ/อีเมล) และชื่อหมวดหมู่มาโชว์ด้วย (.populate)
         const products = await Product.find()
             .populate('vendor', 'username email') // ดึงข้อมูลเฉพาะชื่อและอีเมลของผู้ขาย
             .populate('category', 'name') // ดึงข้อมูลเฉพาะชื่อหมวดหมู่
-            .sort({ createdAt: -1 }); // เรียงลำดับจากสินค้าใหม่ล่าสุด
-        res.json(products); // ส่งข้อมูลสินค้ากลับไปให้หน้าบ้าน
+            .sort({ createdAt: -1 })
+            .skip(skip)
+            .limit(limit);
+
+        res.json({
+            success: true,
+            count,
+            pagination: {
+                page,
+                pages: Math.ceil(count / limit),
+                limit
+            },
+            data: products
+        });
     } catch (error) {
         res.status(500).json({ message: error.message }); // ถ้าพัง ส่ง error 500
     }
@@ -43,10 +62,27 @@ router.get('/vendors', async (req, res) => {
 const { protect, authorize } = require('../middleware/authMiddleware');
 router.get('/vendor', protect, authorize('vendor'), async (req, res) => {
     try {
+        const page = parseInt(req.query.page) || 1;
+        const limit = parseInt(req.query.limit) || 20;
+        const skip = (page - 1) * limit;
+
+        const count = await Product.countDocuments({ vendor: req.user.id });
         const products = await Product.find({ vendor: req.user.id })
             .populate('category', 'name')
-            .sort({ createdAt: -1 });
-        res.json(products);
+            .sort({ createdAt: -1 })
+            .skip(skip)
+            .limit(limit);
+
+        res.json({
+            success: true,
+            count,
+            pagination: {
+                page,
+                pages: Math.ceil(count / limit),
+                limit
+            },
+            data: products
+        });
     } catch (error) {
         res.status(500).json({ message: error.message });
     }
@@ -95,39 +131,91 @@ router.patch('/:id', protect, authorize('vendor'), async (req, res) => {
     }
 });
 
-// POST /:id/reviews (Add a review)
+// POST /:id/reviews (Add a standalone review)
 router.post('/:id/reviews', protect, async (req, res) => {
     try {
-        const { rating, comment } = req.body;
+        const { rating, comment, images } = req.body;
         const product = await Product.findById(req.params.id);
 
         if (!product) {
             return res.status(404).json({ message: 'Product not found' });
         }
 
-        // เช็คว่าเคญรีวิวไปแล้วหรือยัง (Senior Logic: 1 คนรีวิวได้ 1 ครั้งต่อ 1 สินค้า)
-        const alreadyReviewed = product.reviews.find(
-            (r) => r.user.toString() === req.user.id.toString()
-        );
+        // เช็คว่าเคยรีวิวไปแล้วหรือยัง แบบเช็คใน standalone collection
+        const alreadyReviewed = await Review.findOne({
+            product: req.params.id,
+            user: req.user.id
+        });
 
         if (alreadyReviewed) {
             return res.status(400).json({ message: 'คุณเคยรีวิวสินค้านี้ไปแล้วครับ' });
         }
 
-        const review = {
+        // สร้างรีวิวใหม่
+        const review = new Review({
+            product: req.params.id,
             user: req.user.id,
-            username: req.user.name || 'Anonymous',
             rating: Number(rating),
             comment,
-        };
+            images: images || []
+        });
 
-        product.reviews.push(review);
-        product.numReviews = product.reviews.length;
-        // คำนวณคะแนนเฉลี่ยใหม่
-        product.avgRating = product.reviews.reduce((acc, item) => item.rating + acc, 0) / product.reviews.length;
+        await review.save();
+
+        // ---------------------------------------------------
+        // [Elite Optimization] Recalculate Product Stats
+        // ---------------------------------------------------
+        const reviews = await Review.find({ product: req.params.id });
+        product.numReviews = reviews.length;
+        product.avgRating = reviews.reduce((acc, item) => item.rating + acc, 0) / reviews.length;
 
         await product.save();
-        res.status(201).json({ message: 'บันทึกรีวิวเรียบร้อยแล้ว!' });
+        res.status(201).json({ message: 'บันทึกรีวิวเรียบร้อยแล้ว!', review });
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+});
+
+// GET /:id/reviews (Get all reviews for a product)
+router.get('/:id/reviews', async (req, res) => {
+    try {
+        const page = parseInt(req.query.page) || 1;
+        const limit = parseInt(req.query.limit) || 10;
+        const skip = (page - 1) * limit;
+
+        const count = await Review.countDocuments({ product: req.params.id });
+        const reviews = await Review.find({ product: req.params.id })
+            .populate('user', 'username shopName')
+            .sort({ createdAt: -1 })
+            .skip(skip)
+            .limit(limit);
+
+        res.json({
+            success: true,
+            count,
+            data: reviews
+        });
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+});
+
+// PATCH /reviews/:id/vote (Vote review as helpful)
+router.patch('/reviews/:id/vote', protect, async (req, res) => {
+    try {
+        const review = await Review.findById(req.params.id);
+        if (!review) return res.status(404).json({ message: "Review not found" });
+
+        // ป้องกันการกดย้ำ
+        if (review.votedUsers.includes(req.user.id)) {
+            return res.status(400).json({ message: "คุณเคยกดไปแล้วครับ" });
+        }
+
+        review.votedUsers.push(req.user.id);
+        review.helpfulVotes += 1;
+        await review.save();
+
+        res.json({ success: true, helpfulVotes: review.helpfulVotes });
     } catch (error) {
         res.status(500).json({ message: error.message });
     }
