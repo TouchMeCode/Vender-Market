@@ -489,9 +489,8 @@ export default function VendorDashboard() {
               <div className="analytics-card">
                 <p className="card-title">{t('today_revenue')}</p>
                 <h2 className="card-value">{formatPrice(stats.daily)}</h2>
-                <div className={`card-trend ${stats.dailyTrend >= 0 ? 'trend-up' : 'trend-down'}`}>
-                  {stats.dailyTrend >= 0 ? <TrendingUp size={14} /> : <TrendingUp size={14} style={{ transform: 'rotate(180deg)' }} />}
-                  {stats.dailyTrend.toFixed(1)}% vs yesterday
+                <div className={`card-trend trend-up`}>
+                  <TrendingUp size={14} /> Real-time Sync
                 </div>
               </div>
               <div className="analytics-card">
