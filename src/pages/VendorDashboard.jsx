@@ -79,26 +79,25 @@ export default function VendorDashboard() {
     const thisMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);
     const firstDayYear = new Date(now.getFullYear(), 0, 1);
 
-    const paidOrders = Array.isArray(orders) ? orders.filter(o => o.isPaid) : [];
+    const validOrders = Array.isArray(orders) ? orders : [];
     
-    // Revenue (Paid)
-    const daily = paidOrders
-      .filter(o => new Date(o.paidAt) >= todayStart)
+    // Revenue/Sales Volume (All Orders)
+    const daily = validOrders
+      .filter(o => new Date(o.createdAt) >= todayStart)
       .reduce((sum, o) => sum + o.totalPrice, 0);
 
-    const yesterdayRevenue = paidOrders
+    const yesterdayRevenue = validOrders
       .filter(o => {
-          const d = new Date(o.paidAt);
+          const d = new Date(o.createdAt);
           return d >= yesterdayStart && d < todayStart;
       })
       .reduce((sum, o) => sum + o.totalPrice, 0);
 
-    // Sales Volume (All)
-    const monthly = orders
+    const monthly = validOrders
       .filter(o => new Date(o.createdAt) >= thisMonthStart)
       .reduce((sum, o) => sum + o.totalPrice, 0);
 
-    const yearly = orders
+    const yearly = validOrders
       .filter(o => new Date(o.createdAt) >= firstDayYear)
       .reduce((sum, o) => sum + o.totalPrice, 0);
 
@@ -654,7 +653,7 @@ export default function VendorDashboard() {
                     <input type="file" onChange={(e) => handleProfileImageUpload(e, 'shopBanner')} />
                   </div>
                   <div>
-                    <label>{t('shop_logo') || "Store Avatar / Logo"}</label>
+                    <label>{t('shop_logo') || t('logo')}</label>
                     <div style={{ 
                        width: '100px', height: '100px', borderRadius: '50%', background: '#f1f5f9',
                        backgroundImage: profile.shopLogo ? `url(${profile.shopLogo.startsWith('http') ? profile.shopLogo : `${import.meta.env.VITE_API_URL.replace('/api', '')}${profile.shopLogo}`})` : 'none',
@@ -667,7 +666,7 @@ export default function VendorDashboard() {
                   </div>
                </div>
 
-               <h4 style={{ marginBottom: '20px' }}>Social Presence</h4>
+               <h4 style={{ marginBottom: '20px' }}>{t('social_presence')}</h4>
                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '16px', marginBottom: '40px' }}>
                   <div className="form-group">
                     <label>Facebook</label>
@@ -696,7 +695,7 @@ export default function VendorDashboard() {
                </div>
 
                <button type="submit" className="btn btn-teal" disabled={isSaving}>
-                  {isSaving ? "Saving Elite State..." : "Commit Shop Profile"}
+                  {isSaving ? t("saving_state") : t("commit_shop_profile")}
                </button>
             </form>
           </div>

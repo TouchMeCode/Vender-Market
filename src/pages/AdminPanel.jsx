@@ -505,7 +505,7 @@ export default function AdminPanel() {
                       <td>{u.role}</td>
                       <td>
                         <span className={`badge ${u.isVerified ? 'badge-success' : 'badge-light'}`}>
-                          {u.isVerified ? 'ELITE TRUST' : 'STANDARD'}
+                          {u.isVerified ? t('elite_trust') : t('standard')}
                         </span>
                       </td>
                       <td>
@@ -513,7 +513,7 @@ export default function AdminPanel() {
                           className={`btn btn-sm ${u.isVerified ? 'btn-secondary' : 'btn-teal'}`}
                           onClick={() => handleToggleVerification(u._id, u.isVerified)}
                         >
-                          {u.isVerified ? 'Revoke Trust' : 'Verify Identity'}
+                          {u.isVerified ? t('revoke_trust') : t('verify_identity')}
                         </button>
                       </td>
                     </tr>
@@ -527,9 +527,9 @@ export default function AdminPanel() {
         {activeTab === 'crisis' && (
           <div className="card" style={{ padding: '40px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '32px' }}>
-              <h3>Elite Mediation Bureau</h3>
+              <h3>{t('mediation_bureau')}</h3>
               <div style={{ background: '#fee2e2', color: '#991b1b', padding: '6px 16px', borderRadius: '8px', fontSize: '0.85rem', fontWeight: 800 }}>
-                CRITICAL: {disputes.filter(d => d.status === 'admin_review').length} Escalations
+                CRITICAL: {disputes.filter(d => d.status === 'admin_review').length} {t('escalations')}
               </div>
             </div>
             
@@ -539,9 +539,9 @@ export default function AdminPanel() {
                   <tr>
                     <th>{t('ref')}</th>
                     <th>{t('recipient')}</th>
-                    <th>Reason</th>
-                    <th>Priority</th>
-                    <th>Action</th>
+                    <th>{t('reason') || "Reason"}</th>
+                    <th>{t('priority')}</th>
+                    <th>{t('action')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -552,7 +552,7 @@ export default function AdminPanel() {
                       <td>{d.reason}</td>
                       <td>
                          <span className={`badge ${d.status === 'admin_review' ? 'badge-danger' : 'badge-success'}`}>
-                           {d.status === 'admin_review' ? 'ADMIN_NEEDED' : d.status}
+                           {d.status === 'admin_review' ? t('admin_needed') : d.status.toUpperCase()}
                          </span>
                       </td>
                       <td>
@@ -560,7 +560,7 @@ export default function AdminPanel() {
                           className="btn btn-sm btn-teal" 
                           onClick={() => window.open(`/support/dispute/${d._id}`, '_blank')}
                         >
-                          Step In
+                          {t('step_in')}
                         </button>
                       </td>
                     </tr>
@@ -573,17 +573,17 @@ export default function AdminPanel() {
 
         {activeTab === 'shops' && (
           <div className="card" style={{ padding: '40px' }}>
-            <h3 style={{ marginBottom: '24px' }}>Marketplace Store Approvals</h3>
-            <p style={{ color: 'var(--text-secondary)', marginBottom: '32px' }}>Review pending vendor shop profiles before they go live on the storefront.</p>
+            <h3 style={{ marginBottom: '24px' }}>{t('store_approvals')}</h3>
+            <p style={{ color: 'var(--text-secondary)', marginBottom: '32px' }}>{t('store_approval_desc')}</p>
             
             <div className="table-responsive">
               <table className="table">
                 <thead>
                   <tr>
-                    <th>Shop / Vendor</th>
-                    <th>Date Joined</th>
-                    <th>Status</th>
-                    <th>Action</th>
+                    <th>{t('shop_name') || "Shop"} / {t('username')}</th>
+                    <th>{t('date')}</th>
+                    <th>{t('status')}</th>
+                    <th>{t('action')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -611,23 +611,23 @@ export default function AdminPanel() {
                       <td>{new Date(u.createdAt).toLocaleDateString()}</td>
                       <td>
                         <span className={`badge ${u.shopStatus === 'approved' ? 'badge-success' : (u.shopStatus === 'suspended' ? 'badge-danger' : 'badge-light')}`}>
-                          {u.shopStatus?.toUpperCase() || 'PENDING'}
+                          {u.shopStatus === 'approved' ? t('verified') : (u.shopStatus === 'suspended' ? "ระงับการใช้งาน" : t('pending'))}
                         </span>
                       </td>
                       <td>
                         <div style={{ display: 'flex', gap: '8px' }}>
                           {u.shopStatus !== 'approved' && (
                             <button className="btn btn-sm btn-teal" onClick={() => handleApproveShop(u._id, 'approved')}>
-                              Approve
+                              {t('approve') || "อนุมัติ"}
                             </button>
                           )}
                           {u.shopStatus !== 'suspended' && (
                             <button className="btn btn-sm btn-outline" style={{ color: '#ef4444', borderColor: '#fee2e2' }} onClick={() => handleApproveShop(u._id, 'suspended')}>
-                              Suspend
+                              {t('suspend') || "ระงับ"}
                             </button>
                           )}
                           <button className="btn btn-sm btn-outline" onClick={() => window.open(`/shops/${u._id}`, '_blank')}>
-                             View Profile
+                             {t('view_profile') || "ดูโปรไฟล์"}
                           </button>
                         </div>
                       </td>
@@ -636,7 +636,7 @@ export default function AdminPanel() {
                   {users.filter(u => u.role === 'vendor').length === 0 && (
                     <tr>
                       <td colSpan="4" style={{ textAlign: 'center', padding: '40px', color: 'var(--text-secondary)' }}>
-                        No vendors found in the directory.
+                        {t('no_vendors_found') || "ไม่พบรายชื่อผู้ขายในบัญชีรายชื่อ"}
                       </td>
                     </tr>
                   )}

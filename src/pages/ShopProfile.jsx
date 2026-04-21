@@ -41,18 +41,18 @@ export default function ShopProfile() {
       id: product._id,
       name: product.name,
       price: product.price,
-      image: product.images?.[0] || 'https://via.placeholder.com/300'
+      image: product.images?.[0] || '/uploads/placeholder.png'
     });
-    addToast(`"${product.name}" added to cart!`);
+    addToast(language === 'th' ? `"${product.name}" เพิ่มลงตะกร้าแล้ว!` : `"${product.name}" added to cart!`);
   };
 
   if (!loading && !shop) {
     return (
       <div className="page-container" style={{ textAlign: 'center', padding: '100px 20px' }}>
          <h1 style={{ fontSize: '4rem' }}>🛰️</h1>
-         <h2>Shop Not Found</h2>
-         <p>The vendor profile you are looking for does not exist or has been suspended.</p>
-         <button className="btn btn-teal" onClick={() => navigate('/')}>Back to Marketplace</button>
+         <h2>{t("shop_not_found")}</h2>
+         <p>{t("shop_suspended_desc")}</p>
+         <button className="btn btn-teal" onClick={() => navigate('/')}>{t("back_to_home")}</button>
       </div>
     );
   }
@@ -64,7 +64,7 @@ export default function ShopProfile() {
 
   return (
     <div className="page-container">
-      {loading && <Spinner text={t("loading") || "Loading shop profile..."} />}
+      {loading && <Spinner text={t("loading")} />}
       <ToastContainer toasts={toasts} />
       
       <div className="hero-section animate-fade-in" style={{ height: '350px', marginBottom: '0', position: 'relative' }}>
@@ -104,9 +104,9 @@ export default function ShopProfile() {
       <div style={{ background: 'white', borderBottom: '1px solid #e2e8f0', marginBottom: '40px' }}>
          <div className="page-inner" style={{ padding: '20px 0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <div style={{ display: 'flex', gap: '30px', color: 'var(--text-secondary)', fontWeight: 600 }}>
-               <span>📦 {shopProducts.length} Products</span>
-               <span>✨ {shop?.elitePoints || 0} Elite Points</span>
-               <span>🌍 Global Shipment Available</span>
+               <span>📦 {shopProducts.length} {t("items")}</span>
+               <span>✨ {shop?.elitePoints || 0} {t("elite_points")}</span>
+               <span>🌍 {t("global_shipment")}</span>
             </div>
             {shop?.socialLinks && (
               <div style={{ display: 'flex', gap: '15px' }}>
@@ -119,15 +119,15 @@ export default function ShopProfile() {
       </div>
 
       <div className="section-header animate-fade-in" style={{ animationDelay: ".1s", marginBottom: '32px' }}>
-        <h2 className="section-title">Designer Collection</h2>
+        <h2 className="section-title">{t("designer_collection")}</h2>
       </div>
 
       {!loading && shopProducts.length === 0 && (
         <div className="empty-state animate-fade-in">
           <span className="empty-icon">🏪</span>
-          <h3>{t("no_products_available") || "No products available"}</h3>
-          <p>{t("shop_empty") || "This shop hasn't listed any products yet."}</p>
-          <button className="btn btn-teal" onClick={() => navigate('/')}>{t("back_to_home") || "Back to Home"}</button>
+          <h3>{t("no_products_available")}</h3>
+          <p>{t("shop_empty")}</p>
+          <button className="btn btn-teal" onClick={() => navigate('/')}>{t("back_to_home")}</button>
         </div>
       )}
 
@@ -152,7 +152,7 @@ export default function ShopProfile() {
             <div className="product-info">
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '8px' }}>
                 <ShieldCheck size={14} color="var(--teal)" />
-                <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--teal)' }}>{t("elite_verified") || "Elite Verified"}</span>
+                <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--teal)' }}>{t("elite_verified")}</span>
               </div>
               <h3 className="product-name">{product.name}</h3>
               <p className="product-desc">{product.description}</p>

@@ -310,6 +310,17 @@ router.get('/shop', protect, authorize('vendor'), async (req, res) => {
         .skip(skip)
         .limit(limit);
         
+        // [Elite Vendor Economy Fix]
+        // Filter out items belonging to other shops and recalculate the exact vendor-specific subtotal
+        const processedOrders = orders.map(order => {
+            const doc = order.toObject();
+            doc.orderItems = doc.orderItems.filter(item => 
+                vendorProducts.some(vp => vp.toString() === item.product.toString())
+            );
+            doc.totalPrice = doc.orderItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+            return doc;
+        });
+
         res.json({
             success: true,
             count,
@@ -318,7 +329,7 @@ router.get('/shop', protect, authorize('vendor'), async (req, res) => {
                 pages: Math.ceil(count / limit),
                 limit
             },
-            data: orders
+            data: processedOrders
         });
     } catch (error) {
         res.status(500).json({ message: error.message });
