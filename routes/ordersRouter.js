@@ -205,6 +205,53 @@ router.get('/', protect, authorize('admin'), async (req, res) => {
     }
 });
 
+// 3.1 GET /api/orders/analytics/admin (Admin only)
+router.get('/analytics/admin', protect, authorize('admin'), async (req, res) => {
+    try {
+        const now = new Date();
+        const startOfDay = new Date(now.setHours(0,0,0,0));
+        const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+        const startOfYear = new Date(now.getFullYear(), 0, 1);
+
+        const stats = await Order.aggregate([
+            {
+                $facet: {
+                    daily: [
+                        { $match: { createdAt: { $gte: startOfDay } } },
+                        { $group: { _id: null, total: { $sum: "$totalPrice" } } }
+                    ],
+                    monthly: [
+                        { $match: { createdAt: { $gte: startOfMonth } } },
+                        { $group: { _id: null, total: { $sum: "$totalPrice" } } }
+                    ],
+                    yearly: [
+                        { $match: { createdAt: { $gte: startOfYear } } },
+                        { $group: { _id: null, total: { $sum: "$totalPrice" } } }
+                    ],
+                    allTime: [
+                        { $group: { _id: null, total: { $sum: "$totalPrice" } } }
+                    ],
+                    tax: [
+                        { $group: { _id: null, total: { $sum: "$taxPrice" } } }
+                    ]
+                }
+            }
+        ]);
+
+        const result = {
+            daily: stats[0].daily[0]?.total || 0,
+            monthly: stats[0].monthly[0]?.total || 0,
+            yearly: stats[0].yearly[0]?.total || 0,
+            totalGTV: stats[0].allTime[0]?.total || 0,
+            totalTax: stats[0].tax[0]?.total || 0
+        };
+
+        res.json(result);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+});
+
 // 4. PATCH /api/orders/:id/status (Admin only)
 router.patch('/:id/status', protect, authorize('admin'), async (req, res) => {
     try {
@@ -331,6 +378,52 @@ router.get('/shop', protect, authorize('vendor'), async (req, res) => {
             },
             data: processedOrders
         });
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+});
+
+// 6.1 GET /api/orders/analytics/shop (Vendor only)
+router.get('/analytics/shop', protect, authorize('vendor'), async (req, res) => {
+    try {
+        const vendorProducts = await Product.find({ vendor: req.user.id }).distinct('_id');
+        
+        const now = new Date();
+        const startOfDay = new Date(now.setHours(0,0,0,0));
+        const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+        const startOfYear = new Date(now.getFullYear(), 0, 1);
+
+        // For vendor, we only count items belonging to them
+        // This is tricky with aggregate because totalPrice is on the order level.
+        // We need to unwind and calculate vendor-specific totals.
+        const stats = await Order.aggregate([
+            { $unwind: "$orderItems" },
+            { $match: { "orderItems.product": { $in: vendorProducts } } },
+            {
+                $facet: {
+                    daily: [
+                        { $match: { createdAt: { $gte: startOfDay } } },
+                        { $group: { _id: null, total: { $sum: { $multiply: ["$orderItems.price", "$orderItems.quantity"] } } } }
+                    ],
+                    monthly: [
+                        { $match: { createdAt: { $gte: startOfMonth } } },
+                        { $group: { _id: null, total: { $sum: { $multiply: ["$orderItems.price", "$orderItems.quantity"] } } } }
+                    ],
+                    yearly: [
+                        { $match: { createdAt: { $gte: startOfYear } } },
+                        { $group: { _id: null, total: { $sum: { $multiply: ["$orderItems.price", "$orderItems.quantity"] } } } }
+                    ]
+                }
+            }
+        ]);
+
+        const result = {
+            daily: stats[0].daily[0]?.total || 0,
+            monthly: stats[0].monthly[0]?.total || 0,
+            yearly: stats[0].yearly[0]?.total || 0
+        };
+
+        res.json(result);
     } catch (error) {
         res.status(500).json({ message: error.message });
     }

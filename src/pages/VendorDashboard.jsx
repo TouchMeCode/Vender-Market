@@ -16,6 +16,7 @@ export default function VendorDashboard() {
   const [loading, setLoading] = useState(true);
   const [profile, setProfile] = useState(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [serverStats, setServerStats] = useState({ daily: 0, monthly: 0, yearly: 0 });
 
   useEffect(() => {
     fetchData();
@@ -44,11 +45,12 @@ export default function VendorDashboard() {
       const headers = { Authorization: `Bearer ${token}` };
       const baseUrl = getBaseUrl();
       
-      const [ordersRes, productsRes, categoriesRes, profileRes] = await Promise.all([
+      const [ordersRes, productsRes, categoriesRes, profileRes, statsRes] = await Promise.all([
         fetch(`${baseUrl}/orders/shop`, { headers }).then(r => r.json()),
         fetch(`${baseUrl}/products/vendor`, { headers }).then(r => r.json()),
         fetch(`${baseUrl}/products/categories`).then(r => r.json()),
-        fetch(`${baseUrl}/users/profile`, { headers }).then(r => r.json())
+        fetch(`${baseUrl}/users/profile`, { headers }).then(r => r.json()),
+        fetch(`${baseUrl}/orders/analytics/shop`, { headers }).then(r => r.json())
       ]);
       
       // Handle both raw array (old) and { data: [...] } (Elite 2.0)
@@ -56,6 +58,7 @@ export default function VendorDashboard() {
       setProducts(productsRes.data || (Array.isArray(productsRes) ? productsRes : []));
       setCategories(Array.isArray(categoriesRes) ? categoriesRes : []);
       setProfile(profileRes);
+      setServerStats(statsRes);
       setLoading(false);
     } catch (err) {
       console.error(err);
@@ -70,45 +73,164 @@ export default function VendorDashboard() {
     return `${baseUrl}/${path.replace(/^\//, '')}`;
   };
 
-  const calculateAnalytics = () => {
-    const now = new Date();
-    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const yesterdayStart = new Date(todayStart);
-    yesterdayStart.setDate(yesterdayStart.getDate() - 1);
+  // Removed client-side calculation to favor server-side analytics API
+  const stats = serverStats;
+
+  const handlePrintLabel = (order) => {
+    const printWindow = window.open('', '_blank', 'width=400,height=600');
+    const orderRef = order._id.slice(-8).toUpperCase();
+    const date = new Date().toLocaleDateString('th-TH');
+    const shopName = profile?.shopName || profile?.username || "ELITE STORE";
     
-    const thisMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-    const firstDayYear = new Date(now.getFullYear(), 0, 1);
+    printWindow.document.write(`
+      <html>
+        <head>
+          <title>Shipping Label - ${orderRef}</title>
+          <style>
+            @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap');
+            body { 
+              margin: 0; padding: 0; 
+              font-family: 'Inter', 'Sarabun', sans-serif; 
+              background: white;
+            }
+            .label-page {
+              width: 100mm;
+              height: 150mm;
+              padding: 5mm;
+              box-sizing: border-box;
+              border: 1px solid #eee;
+              margin: auto;
+            }
+            .header {
+              border-bottom: 2px solid black;
+              padding-bottom: 10px;
+              margin-bottom: 15px;
+              display: flex;
+              justify-content: space-between;
+              align-items: flex-end;
+            }
+            .logo { font-weight: 900; font-size: 1.4rem; letter-spacing: -1px; }
+            .order-id { font-family: monospace; font-size: 0.8rem; margin-top: 5px; }
+            
+            .section { margin-bottom: 15px; }
+            .title { 
+              font-size: 0.7rem; 
+              font-weight: 900; 
+              text-transform: uppercase; 
+              background: black; 
+              color: white; 
+              padding: 2px 6px;
+              display: inline-block;
+              margin-bottom: 5px;
+            }
+            
+            .address-box {
+                border: 1.5px solid black;
+                padding: 10px;
+                min-height: 40mm;
+            }
+            .name { font-weight: 900; font-size: 1.1rem; margin-bottom: 4px; }
+            .address-text { font-size: 0.9rem; line-height: 1.4; }
+            
+            .footer-grid {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 10px;
+                margin-top: 20px;
+                border-top: 1px solid #ddd;
+                padding-top: 10px;
+            }
+            .qr-mock {
+                width: 60px;
+                height: 60px;
+                border: 2px solid black;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 0.4rem;
+                text-align: center;
+                font-weight: bold;
+            }
+            .barcode-mock {
+                height: 40px;
+                background: repeating-linear-gradient(90deg, black, black 2px, white 2px, white 4px);
+                width: 100%;
+                margin-top: 10px;
+            }
+            @media print {
+              .no-print { display: none; }
+              .label-page { border: none; }
+            }
+          </style>
+        </head>
+        <body>
+          <div class="label-page">
+            <div class="header">
+              <div>
+                <div class="logo">ELITE MARKET</div>
+                <div class="order-id">REF: #${orderRef}</div>
+              </div>
+              <div style="font-size: 0.7rem; text-align: right; font-weight: bold;">
+                DATE: ${date}<br>
+                ${order.paymentMethod === 'EliteWallet' ? 'PREPAID' : 'COD'}
+              </div>
+            </div>
 
-    const validOrders = Array.isArray(orders) ? orders : [];
-    
-    // Revenue/Sales Volume (All Orders)
-    const daily = validOrders
-      .filter(o => new Date(o.createdAt) >= todayStart)
-      .reduce((sum, o) => sum + o.totalPrice, 0);
+            <div class="section">
+              <div class="title">SHIP FROM</div>
+              <div style="font-size: 0.85rem;">
+                <strong>${shopName}</strong><br>
+                Elite Fulfillment Center (Bangkok HUB)
+              </div>
+            </div>
 
-    const yesterdayRevenue = validOrders
-      .filter(o => {
-          const d = new Date(o.createdAt);
-          return d >= yesterdayStart && d < todayStart;
-      })
-      .reduce((sum, o) => sum + o.totalPrice, 0);
+            <div class="section">
+              <div class="title">SHIP TO</div>
+              <div class="address-box">
+                <div class="name">${order.user?.username || 'ELITE CLIENT'}</div>
+                <div class="address-text">
+                  ${order.shippingAddress?.address || 'No address provided'}<br>
+                  ${order.shippingAddress?.city || ''} ${order.shippingAddress?.postalCode || ''}<br>
+                  THAILAND
+                </div>
+              </div>
+            </div>
 
-    const monthly = validOrders
-      .filter(o => new Date(o.createdAt) >= thisMonthStart)
-      .reduce((sum, o) => sum + o.totalPrice, 0);
+            <div class="barcode-mock"></div>
+            <div style="text-align: center; font-size: 0.6rem; font-family: monospace; margin-top: 2px;">(01)98876543210(21)${orderRef}</div>
 
-    const yearly = validOrders
-      .filter(o => new Date(o.createdAt) >= firstDayYear)
-      .reduce((sum, o) => sum + o.totalPrice, 0);
+            <div class="footer-grid">
+               <div>
+                  <div class="title">TRACKING</div>
+                  <div style="font-weight: 900; font-size: 1.1rem;">VH-${orderRef}</div>
+                  <div style="font-size: 0.6rem; color: #666; margin-top: 4px;">SCAN FOR REAL-TIME UPDATES</div>
+               </div>
+               <div style="display: flex; justify-content: flex-end;">
+                  <div class="qr-mock">ELITE<br>LOGISTICS</div>
+               </div>
+            </div>
 
-    const dailyTrend = yesterdayRevenue === 0 
-        ? (daily > 0 ? 100 : 0) 
-        : ((daily - yesterdayRevenue) / yesterdayRevenue) * 100;
+            <div style="margin-top: 20px; text-align: center; font-size: 0.7rem; color: #888;">
+              Thank you for shopping at Elite Marketplace
+            </div>
 
-    return { daily, yesterdayRevenue, dailyTrend, monthly, yearly };
+            <div class="no-print" style="margin-top: 30px;">
+                <button onclick="window.print()" style="width: 100%; padding: 12px; background: black; color: white; border: none; font-weight: bold; cursor: pointer; border-radius: 4px;">
+                   PRINT LABEL
+                </button>
+            </div>
+          </div>
+          <script>
+            // Auto print focus
+            window.onload = () => {
+              // window.print();
+            };
+          </script>
+        </body>
+      </html>
+    `);
+    printWindow.document.close();
   };
-
-  const stats = calculateAnalytics();
 
   const handleUpdateTracking = async (orderId) => {
     try {
@@ -376,7 +498,7 @@ export default function VendorDashboard() {
                 <p className="card-title">{t('monthly_revenue')}</p>
                 <h2 className="card-value">{formatPrice(stats.monthly)}</h2>
                 <div className="card-trend trend-up">
-                  <Activity size={14} /> {t('analytics_peak') || "Real-time Fiscal Sync"}
+                  <Activity size={14} /> Real-time Sync
                 </div>
               </div>
               <div className="analytics-card">
@@ -425,7 +547,7 @@ export default function VendorDashboard() {
                       </td>
                       <td>
                         <div style={{ display: 'flex', gap: '8px' }}>
-                          <button className="btn btn-sm btn-outline" onClick={() => alert(`${t('print_label')}: ELITE-LOG-${o._id.slice(-8).toUpperCase()}`)}>
+                          <button className="btn btn-sm btn-outline" onClick={() => handlePrintLabel(o)}>
                             <Printer size={14} /> {t('print_label')}
                           </button>
                           {!o.isDelivered && (

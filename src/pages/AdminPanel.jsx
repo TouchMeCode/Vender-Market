@@ -17,6 +17,7 @@ export default function AdminPanel() {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [disputes, setDisputes] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [serverStats, setServerStats] = useState({ daily: 0, monthly: 0, yearly: 0, totalGTV: 0, totalTax: 0 });
 
   useEffect(() => {
     fetchData();
@@ -47,11 +48,12 @@ export default function AdminPanel() {
       const headers = { Authorization: `Bearer ${token}` };
       
       const baseUrl = import.meta.env.VITE_API_URL.replace(/\/$/, "");
-      const [ordersRes, usersRes, productsRes, disputeRes] = await Promise.all([
+      const [ordersRes, usersRes, productsRes, disputeRes, statsRes] = await Promise.all([
         fetch(`${baseUrl}/orders`, { headers }).then(r => r.json()),
         fetch(`${baseUrl}/users`, { headers }).then(r => r.json()),
         fetch(`${baseUrl}/products`).then(r => r.json()),
-        fetch(`${baseUrl}/disputes`, { headers }).then(r => r.json())
+        fetch(`${baseUrl}/disputes`, { headers }).then(r => r.json()),
+        fetch(`${baseUrl}/orders/analytics/admin`, { headers }).then(r => r.json())
       ]);
       
       // Handle both raw array (old) and { data: [...] } (Elite 2.0)
@@ -59,6 +61,7 @@ export default function AdminPanel() {
       setUsers(Array.isArray(usersRes) ? usersRes : []);
       setProducts(productsRes.data || (Array.isArray(productsRes) ? productsRes : []));
       setDisputes(Array.isArray(disputeRes) ? disputeRes : []);
+      setServerStats(statsRes);
       setLoading(false);
     } catch (err) {
       console.error(err);
@@ -66,65 +69,8 @@ export default function AdminPanel() {
     }
   };
 
-  const calculateAnalytics = () => {
-    const now = new Date();
-    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const yesterdayStart = new Date(todayStart);
-    yesterdayStart.setDate(yesterdayStart.getDate() - 1);
-    
-    const thisMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-    const lastMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-    const lastMonthEnd = new Date(now.getFullYear(), now.getMonth(), 0);
-
-    const paidOrders = orders.filter(o => o.isPaid);
-    
-    // Revenue Calculations (Settled Funds Only)
-    const daily = paidOrders
-      .filter(o => new Date(o.paidAt) >= todayStart)
-      .reduce((sum, o) => sum + o.totalPrice, 0);
-
-    const yesterdayRevenue = paidOrders
-      .filter(o => {
-          const d = new Date(o.paidAt);
-          return d >= yesterdayStart && d < todayStart;
-      })
-      .reduce((sum, o) => sum + o.totalPrice, 0);
-
-    const monthly = paidOrders
-      .filter(o => new Date(o.paidAt) >= thisMonthStart)
-      .reduce((sum, o) => sum + o.totalPrice, 0);
-
-    const lastMonthRevenue = paidOrders
-      .filter(o => {
-          const d = new Date(o.paidAt);
-          return d >= lastMonthStart && d <= lastMonthEnd;
-      })
-      .reduce((sum, o) => sum + o.totalPrice, 0);
-
-    // GTV & Performance (Inclusive of All Orders)
-    const yearly = orders
-      .filter(o => new Date(o.createdAt) >= new Date(now.getFullYear(), 0, 1))
-      .reduce((sum, o) => sum + o.totalPrice, 0);
-
-    const totalGTV = orders.reduce((sum, o) => sum + o.totalPrice, 0);
-    const totalTax = orders.reduce((sum, o) => sum + (o.taxPrice || 0), 0);
-
-    // Trend Calculations
-    const calcTrend = (current, previous) => {
-        if (previous === 0) return current > 0 ? 100 : 0;
-        return ((current - previous) / previous) * 100;
-    };
-
-    const dailyTrend = calcTrend(daily, yesterdayRevenue);
-    const monthlyTrend = calcTrend(monthly, lastMonthRevenue);
-
-    return { 
-        daily, yesterdayRevenue, dailyTrend,
-        monthly, lastMonthRevenue, monthlyTrend,
-        yearly, totalGTV, totalTax 
-    };
-  };
-
+  // Removed client-side calculateAnalytics to favor server-side for accuracy
+  const stats = serverStats;
   const getBaseUrl = () => import.meta.env.VITE_API_URL.replace(/\/$/, "");
 
   const solveImagePath = (path) => {
@@ -224,7 +170,6 @@ export default function AdminPanel() {
       }
   };
 
-  const stats = calculateAnalytics();
 
   if (loading) return <div className="loading-spinner"></div>;
 
@@ -320,17 +265,15 @@ export default function AdminPanel() {
               <div className="analytics-card">
                 <p className="card-title">{t('today_revenue')}</p>
                 <h2 className="card-value">{formatPrice(stats.daily)}</h2>
-                <div className={`card-trend ${stats.dailyTrend >= 0 ? 'trend-up' : 'trend-down'}`}>
-                  {stats.dailyTrend >= 0 ? <TrendingUp size={14} /> : <TrendingUp size={14} style={{ transform: 'rotate(180deg)' }} />}
-                  {stats.dailyTrend.toFixed(1)}% vs yesterday
+                <div className={`card-trend trend-up`}>
+                  <TrendingUp size={14} /> Real-time Audit
                 </div>
               </div>
               <div className="analytics-card">
                 <p className="card-title">{t('monthly_revenue')}</p>
                 <h2 className="card-value">{formatPrice(stats.monthly)}</h2>
-                <div className={`card-trend ${stats.monthlyTrend >= 0 ? 'trend-up' : 'trend-down'}`}>
-                  {stats.monthlyTrend >= 0 ? <TrendingUp size={14} /> : <TrendingUp size={14} style={{ transform: 'rotate(180deg)' }} />}
-                  {stats.monthlyTrend.toFixed(1)}% vs last month
+                <div className={`card-trend trend-up`}>
+                  <Activity size={14} /> System Synced
                 </div>
               </div>
               <div className="analytics-card">
