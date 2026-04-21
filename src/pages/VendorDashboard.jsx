@@ -570,15 +570,22 @@ export default function VendorDashboard() {
                     alt={p.name} 
                     style={{ width: '100%', height: '150px', objectFit: 'cover', borderRadius: '8px', marginBottom: '12px' }} 
                   />
-                  <p style={{ fontWeight: 700, margin: 0 }}>{p.name}</p>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '8px' }}>
+                     <div>
+                       <p style={{ fontWeight: 700, margin: 0 }}>{p.name}</p>
+                       <span style={{ fontSize: '0.65rem', background: 'var(--teal-light)', color: 'var(--teal)', padding: '2px 8px', borderRadius: '4px', fontWeight: 700 }}>
+                         {p.category?.name || 'Uncategorized'}
+                       </span>
+                     </div>
+                     <button className="btn btn-sm btn-outline" style={{ color: 'red', borderColor: '#fee2e2', padding: '4px 8px' }} onClick={() => handleDeleteProduct(p._id)}>
+                       🗑️
+                     </button>
+                  </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '8px' }}>
                      <div>
                        <p style={{ color: 'var(--teal)', fontWeight: 800, margin: 0 }}>{formatPrice(p.price)}</p>
                        <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', margin: 0 }}>{t('stock')}: {p.stock}</p>
                      </div>
-                     <button className="btn btn-sm btn-outline" style={{ color: 'red', borderColor: '#fee2e2', padding: '4px 8px' }} onClick={() => handleDeleteProduct(p._id)}>
-                       🗑️
-                     </button>
                   </div>
                 </div>
               ))}

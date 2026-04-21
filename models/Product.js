@@ -62,4 +62,9 @@ const productSchema = new mongoose.Schema({
     timestamps: true 
 });
 
+// [Elite Optimization] Speed up common marketplace queries
+productSchema.index({ vendor: 1 });
+productSchema.index({ category: 1 });
+productSchema.index({ name: 'text', description: 'text' }); // Enable text search for marketplace
+
 module.exports = mongoose.model('Product', productSchema);

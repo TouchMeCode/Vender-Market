@@ -401,6 +401,7 @@ export default function AdminPanel() {
                   <tr>
                     <th>Image</th>
                     <th>Name</th>
+                    <th>Category</th>
                     <th>Price</th>
                     <th>Stock</th>
                     <th>Management</th>
@@ -417,6 +418,11 @@ export default function AdminPanel() {
                          />
                       </td>
                       <td style={{ fontWeight: 700 }}>{p.name}</td>
+                      <td>
+                         <span style={{ fontSize: '0.75rem', background: '#f1f5f9', color: '#475569', padding: '2px 8px', borderRadius: '4px', fontWeight: 600 }}>
+                           {p.category?.name || 'Uncategorized'}
+                         </span>
+                      </td>
                       <td style={{ color: 'var(--teal)', fontWeight: 800 }}>{formatPrice(p.price)}</td>
                       <td>{p.stock}</td>
                       <td>
@@ -427,7 +433,7 @@ export default function AdminPanel() {
                     </tr>
                   ))}
                   {products.length === 0 && (
-                     <tr><td colSpan="5" style={{ textAlign: 'center', padding: '20px' }}>No products found.</td></tr>
+                     <tr><td colSpan="6" style={{ textAlign: 'center', padding: '20px' }}>No products found.</td></tr>
                   )}
                 </tbody>
               </table>

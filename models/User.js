@@ -119,4 +119,8 @@ userSchema.pre('save', async function (next) {
     this.password = await bcrypt.hash(this.password, salt);
 });
 
+// [Elite Optimization] Speed up authentication and profile lookups
+userSchema.index({ email: 1 });
+userSchema.index({ username: 1 });
+
 module.exports = mongoose.model('User', userSchema);

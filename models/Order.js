@@ -136,4 +136,9 @@ const orderSchema = new mongoose.Schema({
     timestamps: true 
 });
 
+// [Elite Optimization] Speed up order indexing and user history
+orderSchema.index({ user: 1 });
+orderSchema.index({ isPaid: 1 });
+orderSchema.index({ orderNumber: 1 });
+
 module.exports = mongoose.model('Order', orderSchema);

@@ -129,7 +129,9 @@ export default function ProductsSearch() {
                     ? product.images[0] 
                     : `${import.meta.env.VITE_API_URL.replace('/api', '')}${product.images?.[0] || '/uploads/placeholder.png'}`} 
                 alt={product.name} 
-                className="product-image" 
+                className="product-image"
+                loading="lazy"
+                decoding="async"
               />
               <button 
                 className={`product-heart ${wishlist.includes(product._id) ? 'active' : ''}`} 

@@ -98,6 +98,7 @@ export default function ProductDetails() {
                     : `${import.meta.env.VITE_API_URL.replace('/api', '')}${product.images?.[0] || '/uploads/placeholder.png'}`} 
                 alt={product.name} 
                 className="product-image-main"
+                loading="lazy"
                 style={{ width: '100%', borderRadius: 'var(--radius-lg)', objectFit: 'cover', height: '400px', boxShadow: '0 10px 20px rgba(0,0,0,0.1)' }} 
                 onError={(e) => { e.target.src = 'https://via.placeholder.com/400' }}
               />

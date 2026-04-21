@@ -96,6 +96,8 @@ export default function Home() {
                       : `${import.meta.env.VITE_API_URL.replace('/api', '')}${product.images?.[0] || '/uploads/placeholder.png'}`} 
                   alt={product.name} 
                   className="product-image"
+                  loading="lazy"
+                  decoding="async"
                   onError={(e) => { e.target.src = 'https://images.unsplash.com/photo-1523381210434-271e8be1f52b?q=80&w=2670&auto=format&fit=crop'; }}
                 />
                 <button className="product-heart"><Heart size={18} /></button>
