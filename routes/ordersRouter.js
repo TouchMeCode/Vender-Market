@@ -393,4 +393,29 @@ async function processVendorPayouts(order) {
     }
 }
 
+// 7. PATCH /api/orders/:id/receive (Confirm receipt - Buyer only)
+router.patch('/:id/receive', protect, async (req, res) => {
+    try {
+        const order = await Order.findById(req.params.id);
+        if (!order) return res.status(404).json({ message: "Order not found" });
+
+        // ป้องกันคนอื่นมาแอบกดแทน
+        if (order.user.toString() !== req.user.id) {
+            return res.status(401).json({ message: "คุณไม่มีสิทธิ์จัดการออร์เดอร์นี้" });
+        }
+
+        if (!order.isDelivered) {
+            return res.status(400).json({ message: "ผู้ขายยังไม่ได้จัดส่งสินค้า ไม่สามารถยืนยันการรับได้" });
+        }
+
+        order.isReceived = true;
+        order.receivedAt = Date.now();
+        const updatedOrder = await order.save();
+
+        res.json(updatedOrder);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+});
+
 module.exports = router;

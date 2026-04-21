@@ -131,6 +131,16 @@ const orderSchema = new mongoose.Schema({
     // วันที่จัดส่งสำเร็จ
     deliveredAt: {
         type: Date
+    },
+    // สถานะการได้รับสินค้า (ยืนยันโดยคนซื้อ)
+    isReceived: {
+        type: Boolean,
+        required: true,
+        default: false
+    },
+    // วันที่ลูกค้ายืนยันว่าได้รับสินค้า
+    receivedAt: {
+        type: Date
     }
 }, { 
     timestamps: true 

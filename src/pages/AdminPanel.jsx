@@ -185,7 +185,7 @@ export default function AdminPanel() {
   };
 
   const handleDeleteProduct = async (productId) => {
-      if (!window.confirm("Are you sure you want to delete this product?")) return;
+      if (!window.confirm(t('delete_product_confirm'))) return;
       try {
           const token = localStorage.getItem("vendorhub_token");
           const res = await fetch(`${import.meta.env.VITE_API_URL}/products/${productId}`, {
@@ -205,7 +205,7 @@ export default function AdminPanel() {
   };
 
   const handleDeleteUser = async (userId) => {
-      if (!window.confirm("Are you sure you want to permanently delete this user?")) return;
+      if (!window.confirm(t('delete_user_confirm'))) return;
       try {
           const token = localStorage.getItem("vendorhub_token");
           const res = await fetch(`${import.meta.env.VITE_API_URL}/users/${userId}`, {
@@ -233,7 +233,7 @@ export default function AdminPanel() {
       {/* Elite Sidebar */}
       <aside className={`sidebar ${isCollapsed ? 'collapsed' : ''}`}>
         <div className="sidebar-header">
-          {!isCollapsed && <span className="sidebar-logo">{t('admin_hub').split(' ')[0]} Admin</span>}
+          {!isCollapsed && <span className="sidebar-logo">{t('admin_hub').split(' ')[0]} {t('admin')}</span>}
           <button className="sidebar-toggle" onClick={() => setIsCollapsed(!isCollapsed)}>
             {isCollapsed ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
           </button>
@@ -252,14 +252,14 @@ export default function AdminPanel() {
             onClick={() => setActiveTab('users')}
           >
             <div className="sidebar-icon"><Users size={20} /></div>
-            <span className="sidebar-label">{t('customer_hub').split(' ')[1] || 'Users'}</span>
+            <span className="sidebar-label">{t('global_user_index').split(' ')[1] || t('users')}</span>
           </div>
           <div 
             className={`sidebar-item ${activeTab === 'products' ? 'active' : ''}`}
             onClick={() => setActiveTab('products')}
           >
             <div className="sidebar-icon"><Package size={20} /></div>
-            <span className="sidebar-label">Products</span>
+            <span className="sidebar-label">{t('marketplace_inventory').split(' ')[1] || t('products')}</span>
           </div>
           <div 
             className={`sidebar-item ${activeTab === 'orders' ? 'active' : ''}`}
@@ -290,7 +290,7 @@ export default function AdminPanel() {
             onClick={() => setActiveTab('shops')}
           >
             <div className="sidebar-icon"><Globe size={20} /></div>
-            <span className="sidebar-label">{t('store_approvals') || "Store Approvals"}</span>
+            <span className="sidebar-label">{t('store_approvals')}</span>
             {users.filter(u => u.role === 'vendor' && u.shopStatus === 'pending').length > 0 && (
               <span className="cart-badge" style={{ position: 'static', marginLeft: '5px', background: 'var(--teal)' }}>
                 {users.filter(u => u.role === 'vendor' && u.shopStatus === 'pending').length}
@@ -302,7 +302,7 @@ export default function AdminPanel() {
         <div className="sidebar-footer" style={{ padding: '20px', borderTop: '1px solid rgba(255,255,255,0.1)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             <div style={{ width: '8px', height: '8px', background: '#22c55e', borderRadius: '50%' }}></div>
-            {!isCollapsed && <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Elite Node active</span>}
+            {!isCollapsed && <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>{t('admin_node_active')}</span>}
           </div>
         </div>
       </aside>
@@ -311,7 +311,7 @@ export default function AdminPanel() {
       <main className="dashboard-main animate-fade-in">
         <header style={{ marginBottom: '32px' }}>
           <h1 style={{ fontSize: '2rem', fontWeight: 800 }}>{t('admin_hub')}</h1>
-          <p style={{ color: 'var(--text-secondary)' }}>Elite Management & Global Trade Audit Console</p>
+          <p style={{ color: 'var(--text-secondary)' }}>{t('admin_audit_console')}</p>
         </header>
 
         {activeTab === 'analytics' && (
@@ -344,16 +344,16 @@ export default function AdminPanel() {
 
             <div className="analytics-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(400px, 1fr))', marginTop: '32px' }}>
               <div className="analytics-card" style={{ background: '#f8fafc' }}>
-                <p className="card-title">Accumulated GTV</p>
+                <p className="card-title">{t('accumulated_gtv')}</p>
                 <h2 className="card-value" style={{ fontSize: '2.5rem', color: 'var(--teal)' }}>
                   {formatPrice(stats.totalGTV)}
                 </h2>
-                <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Total settlement across all confirmed marketplace orders.</p>
+                <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>{t('settlement_desc')}</p>
               </div>
               <div className="analytics-card">
-                <p className="card-title">Tax Compliance Volume</p>
+                <p className="card-title">{t('tax_compliance_volume')}</p>
                 <h2 className="card-value">{formatPrice(stats.totalTax)}</h2>
-                <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Total taxes and platform fees collected for international logistics.</p>
+                <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>{t('tax_logistics_desc')}</p>
               </div>
             </div>
           </>
@@ -361,16 +361,16 @@ export default function AdminPanel() {
 
         {activeTab === 'users' && (
           <div className="card" style={{ padding: '40px' }}>
-            <h3 style={{ marginBottom: '24px' }}>Global User Index</h3>
+            <h3 style={{ marginBottom: '24px' }}>{t('global_user_index')}</h3>
             <div className="table-responsive">
               <table className="table">
                 <thead>
                   <tr>
-                    <th>Username</th>
-                    <th>Email</th>
-                    <th>Role</th>
-                    <th>Elite Status</th>
-                    <th>Management</th>
+                    <th>{t('username')}</th>
+                    <th>{t('email')}</th>
+                    <th>{t('role')}</th>
+                    <th>{t('elite_status')}</th>
+                    <th>{t('action')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -382,15 +382,15 @@ export default function AdminPanel() {
                       <td>
                         {u.isVerified ? (
                           <span style={{ color: 'var(--success)', display: 'flex', alignItems: 'center', gap: '5px' }}>
-                            <ShieldCheck size={14} /> Verified
+                            <ShieldCheck size={14} /> {t('verified')}
                           </span>
                         ) : (
-                          <span style={{ color: 'var(--text-muted)' }}>Standard</span>
+                          <span style={{ color: 'var(--text-muted)' }}>{t('unverified_status')}</span>
                         )}
                       </td>
                       <td>
                          <button className="btn btn-sm btn-outline" style={{ color: '#ef4444', borderColor: '#fee2e2' }} onClick={() => handleDeleteUser(u._id)}>
-                            Delete
+                            {t('action')}
                          </button>
                       </td>
                     </tr>
@@ -403,17 +403,17 @@ export default function AdminPanel() {
 
         {activeTab === 'products' && (
           <div className="card" style={{ padding: '40px' }}>
-            <h3 style={{ marginBottom: '24px' }}>Marketplace Inventory Management</h3>
+            <h3 style={{ marginBottom: '24px' }}>{t('marketplace_inventory')}</h3>
             <div className="table-responsive">
               <table className="table">
                 <thead>
                   <tr>
-                    <th>Image</th>
-                    <th>Name</th>
-                    <th>Category</th>
-                    <th>Price</th>
-                    <th>Stock</th>
-                    <th>Management</th>
+                    <th>{t('image') || "รูป"}</th>
+                    <th>{t('design_name')}</th>
+                    <th>{t('category')}</th>
+                    <th>{t('price')}</th>
+                    <th>{t('stock')}</th>
+                    <th>{t('action')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -436,7 +436,7 @@ export default function AdminPanel() {
                       <td>{p.stock}</td>
                       <td>
                          <button className="btn btn-sm btn-outline" style={{ color: '#ef4444', borderColor: '#fee2e2' }} onClick={() => handleDeleteProduct(p._id)}>
-                            Delete
+                            {t('action')}
                          </button>
                       </td>
                     </tr>
@@ -452,14 +452,14 @@ export default function AdminPanel() {
 
         {activeTab === 'orders' && (
           <div className="card" style={{ padding: '40px' }}>
-            <h3 style={{ marginBottom: '24px' }}>Global Transaction Log</h3>
+            <h3 style={{ marginBottom: '24px' }}>{t('fulfillment_hub')}</h3>
             <div className="table-responsive">
               <table className="table">
                 <thead>
                   <tr>
                     <th>{t('ref')}</th>
                     <th>{t('recipient')}</th>
-                    <th>Total Settlement</th>
+                    <th>{t('total')}</th>
                     <th>{t('date') || 'Date'}</th>
                     <th>{t('status')}</th>
                   </tr>
@@ -486,16 +486,16 @@ export default function AdminPanel() {
 
         {activeTab === 'verification' && (
           <div className="card" style={{ padding: '40px' }}>
-            <h3 style={{ marginBottom: '24px' }}>Verification Audit</h3>
-            <p style={{ color: 'var(--text-secondary)', marginBottom: '32px' }}>Review and toggle "Elite Trust" status for platform participants.</p>
+            <h3 style={{ marginBottom: '24px' }}>{t('verification_settings')}</h3>
+            <p style={{ color: 'var(--text-secondary)', marginBottom: '32px' }}>{t('verification_desc')}</p>
             <div className="table-responsive">
               <table className="table">
                 <thead>
                   <tr>
-                    <th>Username</th>
-                    <th>Role</th>
-                    <th>Trust Level</th>
-                    <th>Toggle Verification</th>
+                    <th>{t('username')}</th>
+                    <th>{t('role')}</th>
+                    <th>{t('elite_status')}</th>
+                    <th>{t('action')}</th>
                   </tr>
                 </thead>
                 <tbody>

@@ -40,6 +40,27 @@ export default function MyOrders() {
     fetchOrders();
   }, [user, navigate, API_URL]);
 
+  const handleConfirmReceipt = async (orderId) => {
+    if (!window.confirm(t('confirm_receipt_prompt') || "ยืนยันว่าคุณได้รับสินค้าแล้ว?")) return;
+    try {
+      const res = await fetch(`${API_URL}/orders/${orderId}/receive`, {
+        method: 'PATCH',
+        headers: {
+          "Authorization": `Bearer ${localStorage.getItem("vendorhub_token")}`
+        }
+      });
+      if (res.ok) {
+        alert(t('confirm_success') || "สำเร็จ!");
+        setOrders(orders.map(o => o._id === orderId ? { ...o, isReceived: true } : o));
+      } else {
+        const data = await res.json();
+        alert(data.message || "เกิดข้อผิดพลาด");
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
   if (loading) return <Spinner text={t('loading')} />;
 
   return (
@@ -73,8 +94,8 @@ export default function MyOrders() {
                     </div>
                   </div>
                   <div style={{ textAlign: 'right' }}>
-                    <span className="status-badge" style={{ backgroundColor: order.isDelivered ? '#dcfce7' : '#fef9c3', color: order.isDelivered ? '#166534' : '#854d0e' }}>
-                      {order.isDelivered ? t('shipped') : t('awaiting')}
+                    <span className="status-badge" style={{ backgroundColor: order.isReceived ? '#dcfce7' : (order.isDelivered ? '#e0f2fe' : '#fef9c3'), color: order.isReceived ? '#166534' : (order.isDelivered ? '#075985' : '#854d0e') }}>
+                      {order.isReceived ? t('received_status') : (order.isDelivered ? t('shipped') : t('awaiting'))}
                     </span>
                     <div style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--teal)', marginTop: '4px' }}>
                       {formatPrice(order.totalPrice)}
@@ -99,6 +120,15 @@ export default function MyOrders() {
                     </span>
                   </div>
                   <div style={{ display: 'flex', gap: '10px' }}>
+                    {order.isDelivered && !order.isReceived && (
+                      <button 
+                        className="btn btn-sm btn-primary" 
+                        style={{ padding: '0 15px' }}
+                        onClick={() => handleConfirmReceipt(order._id)}
+                      >
+                         ✅ {t('confirm_receipt')}
+                      </button>
+                    )}
                     <button 
                       className="btn btn-sm btn-secondary" 
                       onClick={() => navigate(`/track/${order._id}`)}
@@ -136,7 +166,7 @@ export default function MyOrders() {
                         }
                       }}
                     >
-                      🆘 {t('hub_support').split(' ')[1]}
+                      🆘 {t('request_refund').split(' ')[0]}
                     </button>
                   </div>
                 </div>

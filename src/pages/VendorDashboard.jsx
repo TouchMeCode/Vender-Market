@@ -312,7 +312,7 @@ export default function VendorDashboard() {
       {/* Elite Sidebar */}
       <aside className={`sidebar ${isCollapsed ? 'collapsed' : ''}`}>
         <div className="sidebar-header">
-          {!isCollapsed && <span className="sidebar-logo">{t('seller_center').split(' ')[0]} Elite</span>}
+          {!isCollapsed && <span className="sidebar-logo">{t('seller_center').split(' ')[0]} {t('seller_center').split(' ')[1]}</span>}
           <button className="sidebar-toggle" onClick={() => setIsCollapsed(!isCollapsed)}>
             {isCollapsed ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
           </button>
@@ -345,7 +345,7 @@ export default function VendorDashboard() {
             onClick={() => setActiveTab('settings')}
           >
             <div className="sidebar-icon"><SettingsIcon size={20} /></div>
-            <span className="sidebar-label">{t('shop_settings') || "My Storefront"}</span>
+            <span className="sidebar-label">{t('shop_settings')}</span>
           </div>
         </nav>
       </aside>
@@ -453,14 +453,14 @@ export default function VendorDashboard() {
 
             {isAddingProduct && (
                 <div className="card" style={{ marginBottom: '32px', padding: '30px', background: '#f8fafc', border: '1px solid var(--teal)' }}>
-                    <h4 style={{ marginBottom: '20px' }}>Elite Product Creator</h4>
+                    <h4 style={{ marginBottom: '20px' }}>{t('elite_product_creator')}</h4>
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', marginBottom: '16px' }}>
                         <div className="form-group">
-                            <label>{t('design_name') || 'Design Name'}</label>
+                            <label>{t('design_name')}</label>
                             <input type="text" className="form-control" value={newProduct.name} onChange={e => setNewProduct({...newProduct, name: e.target.value})} />
                         </div>
                         <div className="form-group">
-                            <label>{t('base_price') || 'Base Price'}</label>
+                            <label>{t('base_price')}</label>
                             <input type="number" className="form-control" value={newProduct.price} onChange={e => setNewProduct({...newProduct, price: Number(e.target.value)})} />
                         </div>
                     </div>
