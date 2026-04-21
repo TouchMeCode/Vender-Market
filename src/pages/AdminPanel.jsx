@@ -53,9 +53,10 @@ export default function AdminPanel() {
         fetch(`${import.meta.env.VITE_API_URL}/disputes`, { headers }).then(r => r.json())
       ]);
       
-      setOrders(Array.isArray(ordersRes) ? ordersRes : []);
+      // Handle both raw array (old) and { data: [...] } (Elite 2.0)
+      setOrders(ordersRes.data || (Array.isArray(ordersRes) ? ordersRes : []));
       setUsers(Array.isArray(usersRes) ? usersRes : []);
-      setProducts(Array.isArray(productsRes) ? productsRes : []);
+      setProducts(productsRes.data || (Array.isArray(productsRes) ? productsRes : []));
       setDisputes(Array.isArray(disputeRes) ? disputeRes : []);
       setLoading(false);
     } catch (err) {

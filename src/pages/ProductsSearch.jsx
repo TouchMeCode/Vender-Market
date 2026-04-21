@@ -32,8 +32,9 @@ export default function ProductsSearch() {
     fetch(`${import.meta.env.VITE_API_URL}/products`)
       .then(res => res.json())
       .then(data => {
-        setProducts(data);
-        const derivedCategories = ["All", ...new Set(data.map(p => p.category?.name || "Uncategorized"))];
+        const rawItems = Array.isArray(data) ? data : data.data || [];
+        setProducts(rawItems);
+        const derivedCategories = ["All", ...new Set(rawItems.map(p => p.category?.name || "Uncategorized"))];
         setCategories(derivedCategories);
       })
       .catch(err => {

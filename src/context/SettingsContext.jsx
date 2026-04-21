@@ -33,6 +33,7 @@ const translations = {
     my_collection: "My Collection",
     fulfillment: "Fulfillment Hub",
     settings: "Settings",
+    shop_settings: "Shop Settings",
     logout: "Logout",
     
     // Home & Hero
@@ -235,6 +236,7 @@ const translations = {
     my_collection: "คอลเลกชันของฉัน",
     fulfillment: "ศูนย์ส่งสินค้า",
     settings: "ตั้งค่า",
+    shop_settings: "ตั้งค่าร้านค้า",
     logout: "ออกจากระบบ",
     
     // หน้าหลักและฮีโร่

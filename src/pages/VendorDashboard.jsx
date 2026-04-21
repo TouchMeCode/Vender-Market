@@ -40,16 +40,18 @@ export default function VendorDashboard() {
     try {
       const token = localStorage.getItem("vendorhub_token");
       const headers = { Authorization: `Bearer ${token}` };
+      const baseUrl = import.meta.env.VITE_API_URL.replace(/\/$/, "");
       
       const [ordersRes, productsRes, categoriesRes, profileRes] = await Promise.all([
-        fetch(`${import.meta.env.VITE_API_URL}/orders/shop`, { headers }).then(r => r.json()),
-        fetch(`${import.meta.env.VITE_API_URL}/products/vendor`, { headers }).then(r => r.json()),
-        fetch(`${import.meta.env.VITE_API_URL}/products/categories`).then(r => r.json()),
-        fetch(`${import.meta.env.VITE_API_URL}/users/profile`, { headers }).then(r => r.json())
+        fetch(`${baseUrl}/orders/shop`, { headers }).then(r => r.json()),
+        fetch(`${baseUrl}/products/vendor`, { headers }).then(r => r.json()),
+        fetch(`${baseUrl}/products/categories`).then(r => r.json()),
+        fetch(`${baseUrl}/users/profile`, { headers }).then(r => r.json())
       ]);
       
-      setOrders(Array.isArray(ordersRes) ? ordersRes : []);
-      setProducts(Array.isArray(productsRes) ? productsRes : []);
+      // Handle both raw array (old) and { data: [...] } (Elite 2.0)
+      setOrders(ordersRes.data || (Array.isArray(ordersRes) ? ordersRes : []));
+      setProducts(productsRes.data || (Array.isArray(productsRes) ? productsRes : []));
       setCategories(Array.isArray(categoriesRes) ? categoriesRes : []);
       setProfile(profileRes);
       setLoading(false);
@@ -178,7 +180,11 @@ export default function VendorDashboard() {
       if (newProduct.images.length === 0) return alert("Please upload at least one image");
 
       const token = localStorage.getItem("vendorhub_token");
-      const res = await fetch(`${import.meta.env.VITE_API_URL}/products`, {
+      const cleanApiUrl = import.meta.env.VITE_API_URL.endsWith('/') 
+        ? import.meta.env.VITE_API_URL.slice(0, -1) 
+        : import.meta.env.VITE_API_URL;
+
+      const res = await fetch(`${cleanApiUrl}/products`, {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',

@@ -37,6 +37,12 @@ app.use(express.json({ limit: '5mb' }));
 app.use(express.urlencoded({ extended: true, limit: '5mb' }));
 app.use(cors());
 
+// [Elite Logger] Simple incoming request logger for debugging production 404s
+app.use((req, res, next) => {
+  console.log(`${new Date().toISOString()} - ${req.method} ${req.url}`);
+  next();
+});
+
 // [Security] NoSQL Injection Shield
 // Recursive function to strip any keys starting with $
 const sanitizeData = (data) => {

@@ -17,7 +17,8 @@ export default function Home() {
       try {
         const res = await fetch(`${import.meta.env.VITE_API_URL}/products`);
         const data = await res.json();
-        setProducts(data);
+        // Handle both raw array (old) and { data: [...] } (Elite 2.0)
+        setProducts(Array.isArray(data) ? data : data.data || []);
         setLoading(false);
       } catch (err) {
         console.error(err);

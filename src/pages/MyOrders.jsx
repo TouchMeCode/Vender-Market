@@ -27,9 +27,9 @@ export default function MyOrders() {
           }
         });
         const data = await res.json();
-        if (Array.isArray(data)) {
-          setOrders(data);
-        }
+        // Handle both raw array (old) and { data: [...] } (Elite 2.0)
+        const rawOrders = data.data || (Array.isArray(data) ? data : []);
+        setOrders(rawOrders);
       } catch (err) {
         console.error("Failed to fetch orders:", err);
       } finally {
