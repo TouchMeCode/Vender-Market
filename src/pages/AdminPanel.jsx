@@ -416,13 +416,17 @@ export default function AdminPanel() {
                        <td>{new Date(o.createdAt).toLocaleDateString()}</td>
                         <td>
                           {o.isReceived ? (
-                            <span className="badge badge-success" style={{ background: '#dcfce7', color: '#166534' }}>COMPLETED</span>
+                            <span className="badge badge-success" style={{ background: '#dcfce7', color: '#166534', border: '1px solid #bbf7d0' }}>
+                               COMPLETED
+                            </span>
                           ) : o.isDelivered ? (
-                            <span className="badge badge-info" style={{ background: '#e0f2fe', color: '#075985' }}>SHIPPED</span>
+                            <span className="badge" style={{ background: '#e0f2fe', color: '#075985', border: '1px solid #bae6fd' }}>
+                               SHIPPED
+                            </span>
                           ) : o.isPaid ? (
-                            <span className="badge badge-success">{t('paid')}</span>
+                            <span className="badge badge-success">PAID</span>
                           ) : (
-                            <span className="badge badge-danger">{t('awaiting')}</span>
+                            <span className="badge badge-danger">AWAITING</span>
                           )}
                         </td>
                      </tr>

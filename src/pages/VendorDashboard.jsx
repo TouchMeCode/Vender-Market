@@ -540,9 +540,17 @@ export default function VendorDashboard() {
                       <td style={{ fontSize: '0.75rem', fontFamily: 'monospace' }}>#{o._id.slice(-6).toUpperCase()}</td>
                       <td>{o.user?.username || 'Elite Client'}</td>
                       <td>
-                        <span className={`badge ${o.isReceived ? 'badge-success' : (o.isDelivered ? 'badge-info' : 'badge-light')}`} style={o.isDelivered && !o.isReceived ? { background: '#e0f2fe', color: '#075985' } : {}}>
-                          {o.isReceived ? t('received_status') : (o.isDelivered ? t('shipped') : t('awaiting'))}
-                        </span>
+                        {o.isReceived ? (
+                           <span className="badge badge-success" style={{ background: '#dcfce7', color: '#166534', border: '1px solid #bbf7d0' }}>
+                              {t('received_status')}
+                           </span>
+                        ) : o.isDelivered ? (
+                           <span className="badge" style={{ background: '#e0f2fe', color: '#075985', border: '1px solid #bae6fd' }}>
+                              {t('shipped')}
+                           </span>
+                        ) : (
+                           <span className="badge badge-light">{t('awaiting')}</span>
+                        )}
                       </td>
                       <td>
                         <div style={{ display: 'flex', gap: '8px' }}>
