@@ -414,11 +414,17 @@ export default function AdminPanel() {
                        <td>{o.user?.username || 'Guest'}</td>
                        <td style={{ fontWeight: 800, color: 'var(--teal)' }}>{formatPrice(o.totalPrice)}</td>
                        <td>{new Date(o.createdAt).toLocaleDateString()}</td>
-                       <td>
-                         <span className={`badge ${o.isPaid ? 'badge-success' : 'badge-danger'}`}>
-                           {o.isPaid ? 'PAID' : 'AWAITING'}
-                         </span>
-                       </td>
+                        <td>
+                          {o.isReceived ? (
+                            <span className="badge badge-success" style={{ background: '#dcfce7', color: '#166534' }}>COMPLETED</span>
+                          ) : o.isDelivered ? (
+                            <span className="badge badge-info" style={{ background: '#e0f2fe', color: '#075985' }}>SHIPPED</span>
+                          ) : o.isPaid ? (
+                            <span className="badge badge-success">{t('paid')}</span>
+                          ) : (
+                            <span className="badge badge-danger">{t('awaiting')}</span>
+                          )}
+                        </td>
                      </tr>
                    ))}
                  </tbody>

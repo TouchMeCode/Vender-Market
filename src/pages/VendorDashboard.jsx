@@ -16,6 +16,7 @@ export default function VendorDashboard() {
   const [loading, setLoading] = useState(true);
   const [profile, setProfile] = useState(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [categories, setCategories] = useState([]);
   const [serverStats, setServerStats] = useState({ daily: 0, monthly: 0, yearly: 0 });
 
   useEffect(() => {
@@ -541,8 +542,8 @@ export default function VendorDashboard() {
                       <td style={{ fontSize: '0.75rem', fontFamily: 'monospace' }}>#{o._id.slice(-6).toUpperCase()}</td>
                       <td>{o.user?.username || 'Elite Client'}</td>
                       <td>
-                        <span className={`badge ${o.isDelivered ? 'badge-success' : 'badge-light'}`}>
-                          {o.isDelivered ? t('shipped') : t('awaiting')}
+                        <span className={`badge ${o.isReceived ? 'badge-success' : (o.isDelivered ? 'badge-info' : 'badge-light')}`} style={o.isDelivered && !o.isReceived ? { background: '#e0f2fe', color: '#075985' } : {}}>
+                          {o.isReceived ? t('received_status') : (o.isDelivered ? t('shipped') : t('awaiting'))}
                         </span>
                       </td>
                       <td>
