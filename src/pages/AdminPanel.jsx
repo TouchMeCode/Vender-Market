@@ -125,6 +125,15 @@ export default function AdminPanel() {
     };
   };
 
+  const getBaseUrl = () => import.meta.env.VITE_API_URL.replace(/\/$/, "");
+
+  const solveImagePath = (path) => {
+    if (!path) return '/uploads/placeholder.png';
+    if (path.startsWith('http')) return path;
+    const baseUrl = getBaseUrl().replace('/api', '');
+    return `${baseUrl}/${path.replace(/^\//, '')}`;
+  };
+
   const handleToggleVerification = async (userId, currentState) => {
       try {
           const token = localStorage.getItem("vendorhub_token");
@@ -412,7 +421,7 @@ export default function AdminPanel() {
                     <tr key={p._id}>
                       <td>
                          <img 
-                           src={p.images?.[0]?.startsWith('http') ? p.images[0] : `${import.meta.env.VITE_API_URL.replace('/api', '')}${p.images?.[0] || '/uploads/placeholder.png'}`} 
+                           src={solveImagePath(p.images?.[0])} 
                            alt={p.name} 
                            style={{ width: '40px', height: '40px', borderRadius: '4px', objectFit: 'cover' }} 
                          />

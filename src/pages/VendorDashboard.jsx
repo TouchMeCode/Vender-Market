@@ -36,11 +36,13 @@ export default function VendorDashboard() {
     };
   }, []);
 
+  const getBaseUrl = () => import.meta.env.VITE_API_URL.replace(/\/$/, "");
+
   const fetchData = async () => {
     try {
       const token = localStorage.getItem("vendorhub_token");
       const headers = { Authorization: `Bearer ${token}` };
-      const baseUrl = import.meta.env.VITE_API_URL.replace(/\/$/, "");
+      const baseUrl = getBaseUrl();
       
       const [ordersRes, productsRes, categoriesRes, profileRes] = await Promise.all([
         fetch(`${baseUrl}/orders/shop`, { headers }).then(r => r.json()),
@@ -59,6 +61,13 @@ export default function VendorDashboard() {
       console.error(err);
       setLoading(false);
     }
+  };
+
+  const solveImagePath = (path) => {
+    if (!path) return '/uploads/placeholder.png';
+    if (path.startsWith('http')) return path;
+    const baseUrl = getBaseUrl().replace('/api', '');
+    return `${baseUrl}/${path.replace(/^\//, '')}`;
   };
 
   const calculateAnalytics = () => {
@@ -479,7 +488,7 @@ export default function VendorDashboard() {
                         <div style={{ display: 'flex', gap: '10px', marginBottom: '20px', overflowX: 'auto', padding: '10px 0' }}>
                             {newProduct.images.map((img, idx) => (
                                 <div key={idx} style={{ position: 'relative', width: '80px', height: '80px', flexShrink: 0 }}>
-                                    <img src={img.startsWith('http') ? img : `${import.meta.env.VITE_API_URL.replace('/api', '')}${img}`} style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '8px' }} alt="Preview" />
+                                    <img src={solveImagePath(img)} style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '8px' }} alt="Preview" />
                                     <button onClick={() => setNewProduct(prev => ({...prev, images: prev.images.filter((_, i) => i !== idx)}))} style={{ position: 'absolute', top: '-5px', right: '-5px', background: 'red', color: 'white', border: 'none', borderRadius: '50%', width: '18px', height: '18px', fontSize: '12px', cursor: 'pointer' }}>×</button>
                                 </div>
                             ))}
@@ -564,9 +573,7 @@ export default function VendorDashboard() {
               {Array.isArray(products) && products.map(p => (
                 <div key={p._id} className="analytics-card" style={{ padding: '12px' }}>
                   <img 
-                    src={p.images?.[0]?.startsWith('http') 
-                        ? p.images[0] 
-                        : `${import.meta.env.VITE_API_URL.replace('/api', '')}${p.images?.[0] || '/uploads/placeholder.png'}`} 
+                    src={solveImagePath(p.images?.[0])} 
                     alt={p.name} 
                     style={{ width: '100%', height: '150px', objectFit: 'cover', borderRadius: '8px', marginBottom: '12px' }} 
                   />
