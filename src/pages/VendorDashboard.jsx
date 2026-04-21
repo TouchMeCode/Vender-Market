@@ -550,8 +550,12 @@ export default function VendorDashboard() {
                             <Printer size={14} /> {t('print_label')}
                           </button>
                           {!o.isDelivered && (
-                            <button className="btn btn-sm" style={{ background: 'var(--teal)', color: 'white' }} onClick={() => handleUpdateTracking(o._id)}>
-                              {t('fulfill')}
+                            <button 
+                              className="btn btn-sm btn-teal hover-lift" 
+                              style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 700 }} 
+                              onClick={() => handleUpdateTracking(o._id)}
+                            >
+                              <Truck size={14} /> {t('fulfill')}
                             </button>
                           )}
                         </div>
