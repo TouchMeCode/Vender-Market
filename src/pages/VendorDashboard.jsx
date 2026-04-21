@@ -266,7 +266,6 @@ export default function VendorDashboard() {
 
   // [Elite Phase G] Advanced Form State
   const [isAddingProduct, setIsAddingProduct] = useState(false);
-  const [categories, setCategories] = useState([]);
   const [uploading, setUploading] = useState(false);
   const [newProduct, setNewProduct] = useState({
     name: '',
