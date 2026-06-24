@@ -90,7 +90,7 @@ https://touchmecode.github.io/Vender-Market/
 - [x] สร้าง Repository แล้ว
 - [x] Push โครงงานขึ้น GitHub แล้ว
 - [x] มีไฟล์ README.md สำหรับเอกสารโครงงานแบบ Markdown
-- [x] มี workflow สำหรับ build และ deploy ผ่าน GitHub Pages
+- [x] มี branch `gh-pages` สำหรับเผยแพร่ GitHub Pages
 
 ### Markdown
 
@@ -104,6 +104,7 @@ https://touchmecode.github.io/Vender-Market/
 
 - [x] ตั้งค่าให้ build หน้าเว็บด้วย Vite
 - [x] ตั้งค่า asset path สำหรับ repository `Vender-Market`
+- [x] ตั้งค่า Pages source เป็น branch `gh-pages` โฟลเดอร์ `/`
 - [x] เตรียม URL GitHub Pages สำหรับส่งงาน
 
 ## รูปแบบหลักฐานการส่งงาน
