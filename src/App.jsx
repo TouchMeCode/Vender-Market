@@ -25,7 +25,7 @@ import MyOrders from "./pages/MyOrders";
 
 export default function App() {
   return (
-    <BrowserRouter>
+    <BrowserRouter basename={import.meta.env.BASE_URL}>
       <SettingsProvider>
         <AuthProvider>
           <CartProvider>

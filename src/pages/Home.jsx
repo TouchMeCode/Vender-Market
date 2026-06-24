@@ -3,6 +3,25 @@ import { Link, useNavigate } from "react-router-dom";
 import { useSettings } from "../context/SettingsContext";
 import { useCart } from "../context/CartContext";
 import { ShoppingCart, Heart, Globe, ShieldCheck, Flame, Search } from "lucide-react";
+import { mockProducts } from "../data/mockData";
+
+const API_URL = import.meta.env.VITE_API_URL;
+
+const getProductId = (product) => product._id || product.id;
+
+const getVendorName = (vendor) => {
+  if (!vendor) return "Elite Designer";
+  return typeof vendor === "string" ? vendor : vendor.username || "Elite Designer";
+};
+
+const getProductImage = (product) => {
+  const imagePath = product.images?.[0] || product.image;
+  if (!imagePath) return `${import.meta.env.BASE_URL}images/hero.png`;
+  if (imagePath.startsWith("http")) return imagePath;
+  if (imagePath.startsWith("/images/")) return `${import.meta.env.BASE_URL}${imagePath.slice(1)}`;
+  if (API_URL) return `${API_URL.replace("/api", "")}${imagePath}`;
+  return `${import.meta.env.BASE_URL}images/hero.png`;
+};
 
 export default function Home() {
   const [products, setProducts] = useState([]);
@@ -14,14 +33,22 @@ export default function Home() {
 
   useEffect(() => {
     const fetchProducts = async () => {
+      if (!API_URL) {
+        setProducts(mockProducts);
+        setLoading(false);
+        return;
+      }
+
       try {
-        const res = await fetch(`${import.meta.env.VITE_API_URL}/products`);
+        const res = await fetch(`${API_URL}/products`);
         const data = await res.json();
         // Handle both raw array (old) and { data: [...] } (Elite 2.0)
-        setProducts(Array.isArray(data) ? data : data.data || []);
+        const rawProducts = Array.isArray(data) ? data : data.data || [];
+        setProducts(rawProducts.length ? rawProducts : mockProducts);
         setLoading(false);
       } catch (err) {
         console.error(err);
+        setProducts(mockProducts);
         setLoading(false);
       }
     };
@@ -88,12 +115,10 @@ export default function Home() {
 
         <div className="product-grid">
           {filteredProducts.map((product) => (
-            <div key={product._id} className="product-card animate-scale-in">
-              <div className="product-image-wrapper" onClick={() => navigate(`/products/${product._id}`)}>
+            <div key={getProductId(product)} className="product-card animate-scale-in">
+              <div className="product-image-wrapper" onClick={() => navigate(`/products/${getProductId(product)}`)}>
                 <img 
-                  src={product.images?.[0]?.startsWith('http') 
-                      ? product.images[0] 
-                      : `${import.meta.env.VITE_API_URL.replace('/api', '')}${product.images?.[0] || '/uploads/placeholder.png'}`} 
+                  src={getProductImage(product)}
                   alt={product.name} 
                   className="product-image"
                   loading="lazy"
@@ -108,7 +133,7 @@ export default function Home() {
                   <ShieldCheck size={14} color="var(--teal)" />
                   <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--teal)' }}>{t('elite_verified')}</span>
                 </div>
-                <h3 className="product-name" onClick={() => navigate(`/products/${product._id}`)}>{product.name}</h3>
+                <h3 className="product-name" onClick={() => navigate(`/products/${getProductId(product)}`)}>{product.name}</h3>
                 <p className="product-desc">{product.description}</p>
                 
                 <div className="product-footer">
@@ -119,7 +144,7 @@ export default function Home() {
                 </div>
 
                 <div style={{ marginTop: '12px', fontSize: '0.7rem', color: 'var(--text-muted)' }}>
-                  {t('sold_by')} <Link to={`/shops/${product.vendor?._id}`} className="brand-link" style={{ color: 'var(--teal)', fontWeight: 600 }}>{product.vendor?.username || 'Elite Designer'}</Link>
+                  {t('sold_by')} <Link to={product.vendor?._id ? `/shops/${product.vendor._id}` : "/products"} className="brand-link" style={{ color: 'var(--teal)', fontWeight: 600 }}>{getVendorName(product.vendor)}</Link>
                 </div>
               </div>
             </div>

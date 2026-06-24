@@ -4,6 +4,25 @@ import { useCart } from '../context/CartContext';
 import { useSettings } from '../context/SettingsContext';
 import ToastContainer, { useToast } from "../components/Toast";
 import Spinner from "../components/Spinner";
+import { mockProducts } from "../data/mockData";
+
+const API_URL = import.meta.env.VITE_API_URL;
+
+const getProductId = (product) => product._id || product.id;
+
+const getVendorName = (vendor) => {
+  if (!vendor) return "Elite Partner";
+  return typeof vendor === "string" ? vendor : vendor.username || "Elite Partner";
+};
+
+const getProductImage = (product) => {
+  const imagePath = product.images?.[0] || product.image;
+  if (!imagePath) return `${import.meta.env.BASE_URL}images/hero.png`;
+  if (imagePath.startsWith("http")) return imagePath;
+  if (imagePath.startsWith("/images/")) return `${import.meta.env.BASE_URL}${imagePath.slice(1)}`;
+  if (API_URL) return `${API_URL.replace("/api", "")}${imagePath}`;
+  return `${import.meta.env.BASE_URL}images/hero.png`;
+};
 
 export default function ProductDetails() {
   const { id } = useParams();
@@ -19,8 +38,14 @@ export default function ProductDetails() {
   useEffect(() => {
     setLoading(true);
     setProduct(null); // Clear previous product to avoid stale add-to-cart actions
+
+    if (!API_URL) {
+      setProduct(mockProducts.find((item) => String(getProductId(item)) === String(id)) || null);
+      setLoading(false);
+      return;
+    }
     
-    fetch(`${import.meta.env.VITE_API_URL}/products/${id}`)
+    fetch(`${API_URL}/products/${id}`)
       .then(res => {
         if (!res.ok) throw new Error("Product not found");
         return res.json();
@@ -38,7 +63,9 @@ export default function ProductDetails() {
       })
       .catch(err => {
         console.error(err);
-        addToast(language === 'th' ? "ไม่พบข้อมูลสินค้า" : "Error fetching product details");
+        const fallbackProduct = mockProducts.find((item) => String(getProductId(item)) === String(id));
+        setProduct(fallbackProduct || null);
+        if (!fallbackProduct) addToast(language === 'th' ? "ไม่พบข้อมูลสินค้า" : "Error fetching product details");
       })
       .finally(() => setLoading(false));
   }, [id, language, addToast]);
@@ -61,11 +88,11 @@ export default function ProductDetails() {
     if (!product) return;
     
     addToCart({
-      id: product._id,
+      id: getProductId(product),
       name: product.name,
       price: currentVariant ? currentVariant.price : product.price,
       selectedVariant: currentVariant ? currentVariant.values : null,
-      image: product.images?.[0] || 'https://via.placeholder.com/300',
+      image: getProductImage(product),
       vendor: product.vendor // Essential for grouping in CartPage
     });
     const msg = currentVariant 
@@ -93,9 +120,7 @@ export default function ProductDetails() {
           <div className="card animate-fade-in" style={{ padding: '32px', display: 'flex', gap: '40px', flexWrap: 'wrap', marginBottom: '32px' }}>
             <div style={{ flex: '1 1 400px' }}>
               <img 
-                src={product.images?.[0]?.startsWith('http') 
-                    ? product.images[0] 
-                    : `${import.meta.env.VITE_API_URL.replace('/api', '')}${product.images?.[0] || '/uploads/placeholder.png'}`} 
+                src={getProductImage(product)}
                 alt={product.name} 
                 className="product-image-main"
                 loading="lazy"
@@ -106,7 +131,7 @@ export default function ProductDetails() {
             <div style={{ flex: '1 1 400px', display: 'flex', flexDirection: 'column' }}>
               <div style={{ marginBottom: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span className="hero-tag" style={{ background: 'var(--teal)', color: 'white', border: 'none', padding: '4px 12px', fontSize: '0.8rem' }}>
-                  {product.category?.name || 'Designer Collection'}
+                  {typeof product.category === "string" ? product.category : product.category?.name || 'Designer Collection'}
                 </span>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                     <span style={{ color: '#fbbf24', fontSize: '1.2rem' }}>★</span>
@@ -156,16 +181,16 @@ export default function ProductDetails() {
                 <p style={{ margin: 0, fontWeight: '700', fontSize: '0.75rem', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{t('seller_info')}</p>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginTop: '8px' }}>
                   <div style={{ width: '32px', height: '32px', borderRadius: '50%', background: 'var(--teal)', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '0.8rem' }}>
-                    {product.vendor?.username ? product.vendor.username.charAt(0).toUpperCase() : 'V'}
+                    {getVendorName(product.vendor).charAt(0).toUpperCase()}
                   </div>
                   <div className="sold-by-brand">
                     <span>{t('sold_by')}</span>
                     <span 
                       className="brand-link" 
                       style={{ fontSize: '1rem', cursor: 'pointer', color: 'var(--teal)', textDecoration: 'underline' }}
-                      onClick={() => navigate(`/shops/${product.vendor?._id}`)}
+                      onClick={() => navigate(product.vendor?._id ? `/shops/${product.vendor._id}` : "/products")}
                     >
-                      {product.vendor?.username || 'Elite Partner'}
+                      {getVendorName(product.vendor)}
                     </span>
                     <span style={{ color: 'var(--success)', fontSize: '0.9rem' }}>✔ {t('verified')}</span>
                   </div>

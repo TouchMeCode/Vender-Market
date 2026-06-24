@@ -5,6 +5,30 @@ import { useSettings } from '../context/SettingsContext';
 import { ShoppingCart, ShieldCheck } from 'lucide-react';
 import ToastContainer, { useToast } from "../components/Toast";
 import Spinner from "../components/Spinner";
+import { mockProducts } from "../data/mockData";
+
+const API_URL = import.meta.env.VITE_API_URL;
+
+const getProductId = (product) => product._id || product.id;
+
+const getCategoryName = (product) => {
+  if (typeof product.category === "string") return product.category;
+  return product.category?.name || "Uncategorized";
+};
+
+const getVendorName = (vendor) => {
+  if (!vendor) return "Elite Designer";
+  return typeof vendor === "string" ? vendor : vendor.username || "Elite Designer";
+};
+
+const getProductImage = (product) => {
+  const imagePath = product.images?.[0] || product.image;
+  if (!imagePath) return `${import.meta.env.BASE_URL}images/hero.png`;
+  if (imagePath.startsWith("http")) return imagePath;
+  if (imagePath.startsWith("/images/")) return `${import.meta.env.BASE_URL}${imagePath.slice(1)}`;
+  if (API_URL) return `${API_URL.replace("/api", "")}${imagePath}`;
+  return `${import.meta.env.BASE_URL}images/hero.png`;
+};
 
 export default function ProductsSearch() {
   const navigate = useNavigate();
@@ -29,17 +53,27 @@ export default function ProductsSearch() {
 
   useEffect(() => {
     setLoading(true);
-    fetch(`${import.meta.env.VITE_API_URL}/products`)
+
+    if (!API_URL) {
+      setProducts(mockProducts);
+      setCategories(["All", ...new Set(mockProducts.map(getCategoryName))]);
+      setLoading(false);
+      return;
+    }
+
+    fetch(`${API_URL}/products`)
       .then(res => res.json())
       .then(data => {
         const rawItems = Array.isArray(data) ? data : data.data || [];
-        setProducts(rawItems);
-        const derivedCategories = ["All", ...new Set(rawItems.map(p => p.category?.name || "Uncategorized"))];
+        const displayItems = rawItems.length ? rawItems : mockProducts;
+        setProducts(displayItems);
+        const derivedCategories = ["All", ...new Set(displayItems.map(getCategoryName))];
         setCategories(derivedCategories);
       })
       .catch(err => {
         console.error(err);
-        addToast(t("error_fetching_data") || "Error fetching products");
+        setProducts(mockProducts);
+        setCategories(["All", ...new Set(mockProducts.map(getCategoryName))]);
       })
       .finally(() => setLoading(false));
   }, []);
@@ -55,11 +89,12 @@ export default function ProductsSearch() {
 
   const handleAddToCart = (product, e) => {
     e.stopPropagation();
+    const productId = getProductId(product);
     addToCart({
-      id: product._id,
+      id: productId,
       name: product.name,
       price: product.price,
-      image: product.images?.[0] || 'https://via.placeholder.com/300',
+      image: getProductImage(product),
       vendor: product.vendor
     });
     addToast(`"${product.name}" ${t("added_to_cart") || "added to cart!"}`);
@@ -69,7 +104,7 @@ export default function ProductsSearch() {
     const matchSearch =
       p.name.toLowerCase().includes(search.toLowerCase()) ||
       p.description.toLowerCase().includes(search.toLowerCase());
-    const catName = p.category?.name || "Uncategorized";
+    const catName = getCategoryName(p);
     const matchCategory = activeCategory === "All" || catName === activeCategory;
     return matchSearch && matchCategory;
   });
@@ -118,27 +153,25 @@ export default function ProductsSearch() {
       <div className="product-grid">
         {filtered.map((product, i) => (
           <div
-            key={product._id}
+            key={getProductId(product)}
             className="product-card animate-fade-in"
             style={{ animationDelay: `${0.05 * i}s` }}
-            onClick={() => navigate(`/products/${product._id}`)}
+            onClick={() => navigate(`/products/${getProductId(product)}`)}
           >
             <div className="product-image-wrapper">
               <img 
-                src={product.images?.[0]?.startsWith('http') 
-                    ? product.images[0] 
-                    : `${import.meta.env.VITE_API_URL.replace('/api', '')}${product.images?.[0] || '/uploads/placeholder.png'}`} 
+                src={getProductImage(product)}
                 alt={product.name} 
                 className="product-image"
                 loading="lazy"
                 decoding="async"
               />
               <button 
-                className={`product-heart ${wishlist.includes(product._id) ? 'active' : ''}`} 
-                onClick={(e) => { e.stopPropagation(); toggleWishlist(product._id); }}
-                style={{ color: wishlist.includes(product._id) ? '#EF4444' : 'inherit' }}
+                className={`product-heart ${wishlist.includes(getProductId(product)) ? 'active' : ''}`}
+                onClick={(e) => { e.stopPropagation(); toggleWishlist(getProductId(product)); }}
+                style={{ color: wishlist.includes(getProductId(product)) ? '#EF4444' : 'inherit' }}
               >
-                {wishlist.includes(product._id) ? '♥' : '♡'}
+                {wishlist.includes(getProductId(product)) ? '♥' : '♡'}
               </button>
             </div>
             <div className="product-info">
@@ -162,9 +195,9 @@ export default function ProductsSearch() {
                 {t('sold_by')} <span 
                   className="brand-link" 
                   style={{ color: 'var(--teal)', fontWeight: 600, cursor: 'pointer', textDecoration: 'underline' }}
-                  onClick={(e) => { e.stopPropagation(); navigate(`/shops/${product.vendor?._id}`); }}
+                  onClick={(e) => { e.stopPropagation(); navigate(product.vendor?._id ? `/shops/${product.vendor._id}` : "/products"); }}
                 >
-                  {product.vendor?.username || 'Elite Designer'}
+                  {getVendorName(product.vendor)}
                 </span>
               </div>
             </div>
